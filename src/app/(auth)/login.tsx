@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -12,26 +11,37 @@ import {
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Lock, Mail, Sparkles, Zap } from 'lucide-react-native';
+import { AlertCircle, Eye, EyeOff, Lock, Mail, Sparkles, Zap } from 'lucide-react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { BorderRadius, Spacing, Typography } from '@/constants/theme';
+import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/store/themeStore';
 
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+export const loginSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
-  const { login, isLoading } = useAuthStore();
+  const login = useAuthStore((s) => s.login);
+  const loginAsGuest = useAuthStore((s) => s.loginAsGuest);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const error = useAuthStore((s) => s.error);
+  const clearError = useAuthStore((s) => s.clearError);
   const { colors } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
+
+  const supabaseEnabled = isSupabaseConfigured();
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   const {
     control,
@@ -40,8 +50,8 @@ export default function LoginScreen() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'alex.fitness@example.com',
-      password: 'password123',
+      email: '',
+      password: '',
     },
   });
 
@@ -49,13 +59,11 @@ export default function LoginScreen() {
     const success = await login(data.email, data.password);
     if (success) {
       router.replace('/(tabs)');
-    } else {
-      Alert.alert('Login Failed', 'Please verify your credentials or use Guest Mode.');
     }
   };
 
   const handleGuestLogin = async () => {
-    await login('athlete@pulsefit.local');
+    await loginAsGuest();
     router.replace('/(tabs)');
   };
 
@@ -89,14 +97,31 @@ export default function LoginScreen() {
           >
             <Text style={[styles.formTitle, { color: colors.text }]}>Welcome Back</Text>
             <Text style={[styles.formSubtitle, { color: colors.textSecondary }]}>
-              Enter your details to access your workout plan
+              Sign in with your account to sync workouts & progress
             </Text>
+
+            {Boolean(error) && (
+              <View
+                testID="login-error-banner"
+                style={[
+                  styles.errorBanner,
+                  {
+                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                    borderColor: colors.error,
+                  },
+                ]}
+              >
+                <AlertCircle size={16} color={colors.error} />
+                <Text style={[styles.errorBannerText, { color: colors.error }]}>{error}</Text>
+              </View>
+            )}
 
             <Controller
               control={control}
               name="email"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
+                  testID="login-email-input"
                   label="Email Address"
                   placeholder="name@example.com"
                   keyboardType="email-address"
@@ -115,6 +140,7 @@ export default function LoginScreen() {
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
+                  testID="login-password-input"
                   label="Password"
                   placeholder="••••••••"
                   secureTextEntry={!showPassword}
@@ -152,15 +178,16 @@ export default function LoginScreen() {
               style={styles.submitBtn}
             />
 
-            {/* Quick Demo Access */}
-            <Button
-              title="Instant Demo / Guest Access"
-              size="md"
-              variant="secondary"
-              onPress={handleGuestLogin}
-              icon={<Sparkles size={16} color={colors.primary} />}
-              style={styles.demoBtn}
-            />
+            {!supabaseEnabled && (
+              <Button
+                title="Offline Preview / Guest Mode"
+                size="md"
+                variant="secondary"
+                onPress={handleGuestLogin}
+                icon={<Sparkles size={16} color={colors.primary} />}
+                style={styles.demoBtn}
+              />
+            )}
           </View>
 
           {/* Register Link */}
@@ -224,6 +251,20 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.caption,
     marginTop: 2,
     marginBottom: Spacing.lg,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    marginBottom: Spacing.md,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: Typography.sizes.caption,
+    fontWeight: Typography.weights.medium,
   },
   forgotBtn: {
     alignSelf: 'flex-end',

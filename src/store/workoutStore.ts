@@ -1,7 +1,9 @@
-import { EXERCISES, RECENT_SESSIONS, WORKOUTS } from '@/services/mockData';
+import { getErrorMessage } from '@/services/mappers';
+import { EXERCISES, INITIAL_USER_PROFILE, RECENT_SESSIONS, WORKOUTS } from '@/services/mockData';
 import { NotificationService } from '@/services/notifications';
 import { StorageService } from '@/services/storage';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { WorkoutRepository } from '@/services/workoutRepository';
 import { CompletedExercise, Exercise, Workout, WorkoutSession, WorkoutSet } from '@/types';
 import { create } from 'zustand';
 
@@ -29,9 +31,13 @@ interface WorkoutStoreState {
   activeWorkout: ActiveWorkoutState | null;
   restTimer: RestTimerState;
   isLoading: boolean;
+  isMutating: boolean;
+  error: string | null;
 
-  // Initialization
-  loadStore: () => Promise<void>;
+  // Initialization & CRUD
+  loadStore: (userId?: string, isGuest?: boolean) => Promise<void>;
+  resetUserData: () => void;
+  clearError: () => void;
 
   // Active workout flow
   startWorkout: (workout: Workout) => void;
@@ -39,7 +45,22 @@ interface WorkoutStoreState {
   pauseWorkout: () => void;
   resumeWorkout: () => void;
   cancelWorkout: () => void;
-  finishWorkout: (notes?: string) => Promise<WorkoutSession | null>;
+  finishWorkout: (
+    notes?: string,
+    userId?: string,
+    isGuest?: boolean
+  ) => Promise<WorkoutSession | null>;
+  updateSessionNotes: (
+    sessionId: string,
+    notes: string,
+    userId?: string,
+    isGuest?: boolean
+  ) => Promise<boolean>;
+  deleteSession: (
+    sessionId: string,
+    userId?: string,
+    isGuest?: boolean
+  ) => Promise<boolean>;
   tickWorkoutTimer: () => void;
 
   // Exercise and set logging
@@ -69,25 +90,53 @@ interface WorkoutStoreState {
   getWorkoutById: (id: string) => Workout | undefined;
 }
 
+const DEFAULT_REST_TIMER: RestTimerState = {
+  active: false,
+  remainingSeconds: 0,
+  targetSeconds: 60,
+  isPaused: false,
+};
+
 export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
   workouts: WORKOUTS,
   exercises: EXERCISES,
-  sessions: RECENT_SESSIONS,
+  sessions: [],
   activeWorkout: null,
-  restTimer: {
-    active: false,
-    remainingSeconds: 0,
-    targetSeconds: 60,
-    isPaused: false,
-  },
+  restTimer: DEFAULT_REST_TIMER,
   isLoading: false,
+  isMutating: false,
+  error: null,
 
-  loadStore: async () => {
-    set({ isLoading: true });
+  clearError: () => set({ error: null }),
+
+  resetUserData: () =>
+    set({
+      sessions: [],
+      activeWorkout: null,
+      restTimer: DEFAULT_REST_TIMER,
+      error: null,
+    }),
+
+  loadStore: async (userId?: string, isGuest = false) => {
+    set({ isLoading: true, error: null });
     try {
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        const remoteSessions = await WorkoutRepository.fetchSessions(userId);
+        await StorageService.set(StorageService.KEYS.WORKOUT_SESSIONS, remoteSessions);
+        set({
+          sessions: remoteSessions,
+          workouts: WORKOUTS,
+          exercises: EXERCISES,
+          isLoading: false,
+        });
+        return;
+      }
+
+      const fallback =
+        isGuest || userId === INITIAL_USER_PROFILE.id ? RECENT_SESSIONS : [];
       const storedSessions = await StorageService.get<WorkoutSession[]>(
         StorageService.KEYS.WORKOUT_SESSIONS,
-        RECENT_SESSIONS
+        fallback
       );
 
       set({
@@ -96,9 +145,17 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
         exercises: EXERCISES,
         isLoading: false,
       });
-    } catch (e) {
-      console.warn('[WorkoutStore] Load error:', e);
-      set({ sessions: RECENT_SESSIONS, isLoading: false });
+    } catch (err: unknown) {
+      // Fallback to cached local data while surfacing the remote error
+      const cached = await StorageService.get<WorkoutSession[]>(
+        StorageService.KEYS.WORKOUT_SESSIONS,
+        []
+      );
+      set({
+        sessions: cached,
+        isLoading: false,
+        error: getErrorMessage(err, 'Failed to load workout sessions'),
+      });
     }
   },
 
@@ -129,12 +186,7 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
         exercises,
         startedAt: new Date().toISOString(),
       },
-      restTimer: {
-        active: false,
-        remainingSeconds: 0,
-        targetSeconds: 60,
-        isPaused: false,
-      },
+      restTimer: DEFAULT_REST_TIMER,
     });
   },
 
@@ -160,12 +212,7 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
         exercises,
         startedAt: new Date().toISOString(),
       },
-      restTimer: {
-        active: false,
-        remainingSeconds: 0,
-        targetSeconds: 60,
-        isPaused: false,
-      },
+      restTimer: DEFAULT_REST_TIMER,
     });
   },
 
@@ -186,38 +233,33 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
   cancelWorkout: () => {
     set({
       activeWorkout: null,
-      restTimer: {
-        active: false,
-        remainingSeconds: 0,
-        targetSeconds: 60,
-        isPaused: false,
-      },
+      restTimer: DEFAULT_REST_TIMER,
     });
   },
 
-  finishWorkout: async (notes?: string): Promise<WorkoutSession | null> => {
+  finishWorkout: async (
+    notes?: string,
+    userId?: string,
+    isGuest = false
+  ): Promise<WorkoutSession | null> => {
     const active = get().activeWorkout;
     if (!active) return null;
 
-    // Calculate total volume (sum of weight * reps for completed sets)
-    let totalVolumeKg = 0;
-    let completedSetsCount = 0;
+    set({ isMutating: true, error: null });
 
+    let totalVolumeKg = 0;
     active.exercises.forEach((ex) => {
-      ex.sets.forEach((set) => {
-        if (set.completed) {
-          completedSetsCount += 1;
-          totalVolumeKg += (set.weightKg || 0) * (set.reps || 0);
+      ex.sets.forEach((workoutSet) => {
+        if (workoutSet.completed) {
+          totalVolumeKg += (workoutSet.weightKg || 0) * (workoutSet.reps || 0);
         }
       });
     });
 
-    // Approximate calories: ~7 cal/min based on duration
     const minutes = Math.max(1, Math.round(active.durationSeconds / 60));
     const caloriesBurned = Math.round(minutes * 7.5);
 
-    const completedSession: WorkoutSession = {
-      id: `ses_${Date.now()}`,
+    const sessionDraft: Omit<WorkoutSession, 'id'> = {
       workoutId: active.workoutId,
       workoutTitle: active.workoutTitle,
       startedAt: active.startedAt,
@@ -225,33 +267,96 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
       durationSeconds: active.durationSeconds,
       caloriesBurned,
       exercises: active.exercises,
-      notes,
+      notes: notes?.trim() || undefined,
       totalVolumeKg,
     };
 
-    const updatedSessions = [completedSession, ...get().sessions];
-    set({
-      sessions: updatedSessions,
-      activeWorkout: null,
-      restTimer: {
-        active: false,
-        remainingSeconds: 0,
-        targetSeconds: 60,
-        isPaused: false,
-      },
-    });
+    try {
+      let savedSession: WorkoutSession;
 
-    await StorageService.set(StorageService.KEYS.WORKOUT_SESSIONS, updatedSessions);
-
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.from('workout_sessions').insert(completedSession);
-      } catch (err) {
-        console.warn('[WorkoutStore] Supabase session sync skipped:', err);
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        savedSession = await WorkoutRepository.createSession(sessionDraft, userId);
+      } else {
+        savedSession = {
+          id: `ses_${Date.now()}`,
+          ...sessionDraft,
+        };
       }
-    }
 
-    return completedSession;
+      const updatedSessions = [savedSession, ...get().sessions];
+      await StorageService.set(StorageService.KEYS.WORKOUT_SESSIONS, updatedSessions);
+
+      set({
+        sessions: updatedSessions,
+        activeWorkout: null,
+        restTimer: DEFAULT_REST_TIMER,
+        isMutating: false,
+      });
+
+      return savedSession;
+    } catch (err: unknown) {
+      set({
+        isMutating: false,
+        error: getErrorMessage(err, 'Failed to save workout session'),
+      });
+      return null;
+    }
+  },
+
+  updateSessionNotes: async (
+    sessionId: string,
+    notes: string,
+    userId?: string,
+    isGuest = false
+  ): Promise<boolean> => {
+    set({ isMutating: true, error: null });
+    try {
+      let updatedItem: WorkoutSession | null = null;
+
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        updatedItem = await WorkoutRepository.updateSessionNotes(sessionId, userId, notes);
+      }
+
+      const updatedSessions = get().sessions.map((s) =>
+        s.id === sessionId
+          ? updatedItem ?? { ...s, notes: notes.trim() || undefined }
+          : s
+      );
+
+      await StorageService.set(StorageService.KEYS.WORKOUT_SESSIONS, updatedSessions);
+      set({ sessions: updatedSessions, isMutating: false });
+      return true;
+    } catch (err: unknown) {
+      set({
+        isMutating: false,
+        error: getErrorMessage(err, 'Failed to update workout notes'),
+      });
+      return false;
+    }
+  },
+
+  deleteSession: async (
+    sessionId: string,
+    userId?: string,
+    isGuest = false
+  ): Promise<boolean> => {
+    set({ isMutating: true, error: null });
+    try {
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        await WorkoutRepository.deleteSession(sessionId, userId);
+      }
+
+      const updatedSessions = get().sessions.filter((s) => s.id !== sessionId);
+      await StorageService.set(StorageService.KEYS.WORKOUT_SESSIONS, updatedSessions);
+      set({ sessions: updatedSessions, isMutating: false });
+      return true;
+    } catch (err: unknown) {
+      set({
+        isMutating: false,
+        error: getErrorMessage(err, 'Failed to delete workout session'),
+      });
+      return false;
+    }
   },
 
   tickWorkoutTimer: () => {
@@ -333,7 +438,6 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
       },
     });
 
-    // Auto-trigger rest timer if a set was just checked as completed
     if (completed && !prevCompleted) {
       const exDef = get().getExerciseById(targetEx.exerciseId);
       const restSecs = exDef?.defaultRestSeconds || 60;
@@ -373,7 +477,7 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
 
     const newExercises = [...active.exercises];
     const targetEx = { ...newExercises[exerciseIndex] };
-    if (targetEx.sets.length <= 1) return; // Keep at least 1 set
+    if (targetEx.sets.length <= 1) return;
 
     targetEx.sets = targetEx.sets
       .filter((_, idx) => idx !== setIndex)
@@ -413,14 +517,7 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
   },
 
   skipRestTimer: () => {
-    set({
-      restTimer: {
-        active: false,
-        remainingSeconds: 0,
-        targetSeconds: 60,
-        isPaused: false,
-      },
-    });
+    set({ restTimer: DEFAULT_REST_TIMER });
   },
 
   addRestTime: (seconds: number) => {
@@ -428,7 +525,7 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
       restTimer: {
         ...state.restTimer,
         remainingSeconds: Math.max(0, state.restTimer.remainingSeconds + seconds),
-        targetSeconds: state.restTimer.targetSeconds + seconds,
+        targetSeconds: Math.max(1, state.restTimer.targetSeconds + seconds),
       },
     }));
   },
@@ -437,14 +534,7 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
     const { restTimer } = get();
     if (restTimer.active && !restTimer.isPaused) {
       if (restTimer.remainingSeconds <= 1) {
-        set({
-          restTimer: {
-            active: false,
-            remainingSeconds: 0,
-            targetSeconds: 60,
-            isPaused: false,
-          },
-        });
+        set({ restTimer: DEFAULT_REST_TIMER });
         NotificationService.sendRestTimerFinishedNotification();
       } else {
         set({
@@ -465,4 +555,3 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
     return get().workouts.find((w) => w.id === id);
   },
 }));
-

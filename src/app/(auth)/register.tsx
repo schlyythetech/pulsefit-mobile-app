@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -12,7 +11,7 @@ import {
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Lock, Mail, User, Zap } from 'lucide-react-native';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Lock, Mail, User, Zap } from 'lucide-react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
@@ -21,10 +20,10 @@ import { BorderRadius, Spacing, Typography } from '@/constants/theme';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/store/themeStore';
 
-const registerSchema = z
+export const registerSchema = z
   .object({
-    name: z.string().min(2, 'Name must be at least 2 characters'),
-    email: z.string().email('Please enter a valid email address'),
+    name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+    email: z.string().trim().email('Please enter a valid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     confirmPassword: z.string().min(6, 'Please confirm your password'),
   })
@@ -36,9 +35,17 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function RegisterScreen() {
-  const { register: registerUser, isLoading } = useAuthStore();
+  const registerUser = useAuthStore((s) => s.register);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const error = useAuthStore((s) => s.error);
+  const infoMessage = useAuthStore((s) => s.infoMessage);
+  const clearError = useAuthStore((s) => s.clearError);
   const { colors } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   const {
     control,
@@ -58,8 +65,6 @@ export default function RegisterScreen() {
     const success = await registerUser(data.name, data.email, data.password);
     if (success) {
       router.replace('/onboarding');
-    } else {
-      Alert.alert('Registration Failed', 'Please try again or use Guest Access.');
     }
   };
 
@@ -96,11 +101,38 @@ export default function RegisterScreen() {
               Sign up to personalize routines & track PRs
             </Text>
 
+            {Boolean(error) && (
+              <View
+                testID="register-error-banner"
+                style={[
+                  styles.banner,
+                  { backgroundColor: 'rgba(239, 68, 68, 0.12)', borderColor: colors.error },
+                ]}
+              >
+                <AlertCircle size={16} color={colors.error} />
+                <Text style={[styles.bannerText, { color: colors.error }]}>{error}</Text>
+              </View>
+            )}
+
+            {Boolean(infoMessage) && (
+              <View
+                testID="register-info-banner"
+                style={[
+                  styles.banner,
+                  { backgroundColor: 'rgba(16, 185, 129, 0.12)', borderColor: colors.success },
+                ]}
+              >
+                <CheckCircle2 size={16} color={colors.success} />
+                <Text style={[styles.bannerText, { color: colors.success }]}>{infoMessage}</Text>
+              </View>
+            )}
+
             <Controller
               control={control}
               name="name"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
+                  testID="register-name-input"
                   label="Full Name"
                   placeholder="e.g. Jordan Hayes"
                   onBlur={onBlur}
@@ -117,6 +149,7 @@ export default function RegisterScreen() {
               name="email"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
+                  testID="register-email-input"
                   label="Email Address"
                   placeholder="name@example.com"
                   keyboardType="email-address"
@@ -135,6 +168,7 @@ export default function RegisterScreen() {
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
+                  testID="register-password-input"
                   label="Password"
                   placeholder="••••••••"
                   secureTextEntry={!showPassword}
@@ -161,6 +195,7 @@ export default function RegisterScreen() {
               name="confirmPassword"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
+                  testID="register-confirm-input"
                   label="Confirm Password"
                   placeholder="••••••••"
                   secureTextEntry={!showPassword}
@@ -245,6 +280,20 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.caption,
     marginTop: 2,
     marginBottom: Spacing.lg,
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    marginBottom: Spacing.md,
+  },
+  bannerText: {
+    flex: 1,
+    fontSize: Typography.sizes.caption,
+    fontWeight: Typography.weights.medium,
   },
   submitBtn: {
     marginTop: Spacing.sm,

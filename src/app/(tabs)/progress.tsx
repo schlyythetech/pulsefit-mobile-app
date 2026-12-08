@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Modal,
   ScrollView,
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  AlertCircle,
   Award,
   Calendar,
   Clock,
@@ -17,6 +19,7 @@ import {
   Flame,
   Plus,
   Scale,
+  Trash2,
   Trophy,
   Zap,
 } from 'lucide-react-native';
@@ -37,9 +40,19 @@ import { formatDate, formatVolume, formatWeight } from '@/utils/formatters';
 
 export default function ProgressScreen() {
   const { colors, isDark } = useTheme();
-  const { user } = useAuthStore();
+  const { user, isGuestMode } = useAuthStore();
   const { sessions } = useWorkoutStore();
-  const { weeklyActivity, weightHistory, achievements, logWeight } = useFitnessStore();
+  const {
+    weeklyActivity,
+    weightHistory,
+    achievements,
+    isLoading,
+    isMutating,
+    error,
+    loadFitnessData,
+    logWeight,
+    deleteWeightLog,
+  } = useFitnessStore();
 
   const [weightModalVisible, setWeightModalVisible] = useState(false);
   const [newWeightInput, setNewWeightInput] = useState('');
@@ -64,11 +77,31 @@ export default function ProgressScreen() {
       return;
     }
 
-    await logWeight(val, weightNote || undefined);
+    const ok = await logWeight(val, weightNote || undefined, user?.id, isGuestMode);
+    if (!ok) {
+      Alert.alert('Save Failed', useFitnessStore.getState().error ?? 'Could not record weight.');
+      return;
+    }
     setNewWeightInput('');
     setWeightNote('');
     setWeightModalVisible(false);
     Alert.alert('Logged', 'Your weight entry was successfully recorded!');
+  };
+
+  const handleDeleteWeight = (id: string) => {
+    Alert.alert('Delete Entry', 'Remove this weight entry?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          const ok = await deleteWeightLog(id, user?.id, isGuestMode);
+          if (!ok) {
+            Alert.alert('Error', useFitnessStore.getState().error ?? 'Could not delete entry.');
+          }
+        },
+      },
+    ]);
   };
 
   return (
@@ -81,6 +114,32 @@ export default function ProgressScreen() {
             Track your consistency, milestones & gains
           </Text>
         </View>
+
+        {Boolean(error) && (
+          <View
+            style={[
+              styles.errorBanner,
+              { backgroundColor: 'rgba(239, 68, 68, 0.12)', borderColor: colors.error },
+            ]}
+          >
+            <AlertCircle size={16} color={colors.error} />
+            <Text style={[styles.errorBannerText, { color: colors.error }]}>{error}</Text>
+            <TouchableOpacity
+              onPress={() => loadFitnessData(user?.id, sessions, isGuestMode)}
+            >
+              <Text style={[styles.retryLink, { color: colors.primary }]}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {isLoading && (
+          <View style={styles.inlineLoading}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={[styles.inlineLoadingText, { color: colors.textSecondary }]}>
+              Syncing analytics...
+            </Text>
+          </View>
+        )}
 
         {/* 4-Stat Grid */}
         <View style={styles.statsRow}>
@@ -169,15 +228,30 @@ export default function ProgressScreen() {
 
           {/* Recent Weight Entries */}
           <Text style={[styles.historySub, { color: colors.textSecondary }]}>Recent Log History</Text>
-          {weightHistory.slice(0, 3).map((w) => (
-            <View key={w.id} style={[styles.weightHistoryRow, { borderBottomColor: colors.border }]}>
-              <View style={styles.weightHistoryDate}>
-                <Calendar size={12} color={colors.textMuted} />
-                <Text style={[styles.weightDateText, { color: colors.textSecondary }]}>{formatDate(w.date)}</Text>
+          {weightHistory.length === 0 ? (
+            <Text style={[styles.emptyWeightText, { color: colors.textMuted }]}>
+              No weight entries yet. Tap "Log Weight" to start tracking.
+            </Text>
+          ) : (
+            weightHistory.slice(0, 5).map((w) => (
+              <View key={w.id} style={[styles.weightHistoryRow, { borderBottomColor: colors.border }]}>
+                <View style={styles.weightHistoryDate}>
+                  <Calendar size={12} color={colors.textMuted} />
+                  <Text style={[styles.weightDateText, { color: colors.textSecondary }]}>{formatDate(w.date)}</Text>
+                </View>
+                <View style={styles.weightRightActions}>
+                  <Text style={[styles.weightKgText, { color: colors.primary }]}>{formatWeight(w.weightKg)}</Text>
+                  <TouchableOpacity
+                    accessibilityLabel="Delete weight log"
+                    onPress={() => handleDeleteWeight(w.id)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Trash2 size={14} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
               </View>
-              <Text style={[styles.weightKgText, { color: colors.primary }]}>{formatWeight(w.weightKg)}</Text>
-            </View>
-          ))}
+            ))
+          )}
         </Card>
 
         {/* Achievements Section */}
@@ -287,6 +361,7 @@ export default function ProgressScreen() {
               <Button
                 title="Save Entry"
                 variant="primary"
+                loading={isMutating}
                 onPress={handleSaveWeight}
                 style={{ flex: 1 }}
               />
@@ -479,5 +554,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.md,
     marginTop: Spacing.md,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    marginBottom: Spacing.md,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: Typography.sizes.caption,
+  },
+  retryLink: {
+    fontSize: Typography.sizes.caption,
+    fontWeight: Typography.weights.bold,
+  },
+  inlineLoading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: Spacing.md,
+  },
+  inlineLoadingText: {
+    fontSize: Typography.sizes.caption,
+  },
+  emptyWeightText: {
+    fontSize: Typography.sizes.caption,
+    fontStyle: 'italic',
+    paddingVertical: Spacing.sm,
+  },
+  weightRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
   },
 });
