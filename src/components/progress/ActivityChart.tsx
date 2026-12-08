@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import { BorderRadius, Spacing, Typography } from '@/constants/theme';
@@ -9,15 +9,28 @@ interface ActivityChartProps {
   activityData: DailyActivity[];
 }
 
-export const ActivityChart: React.FC<ActivityChartProps> = ({ activityData }) => {
+export const ActivityChart: React.FC<ActivityChartProps> = memo(({ activityData }) => {
   const { colors, isDark } = useTheme();
   const [metric, setMetric] = useState<'duration' | 'calories'>('duration');
 
-  const maxDuration = Math.max(...activityData.map((d) => d.durationMinutes), 60);
-  const maxCalories = Math.max(...activityData.map((d) => d.caloriesBurned), 500);
-
-  const totalMinutes = activityData.reduce((acc, curr) => acc + curr.durationMinutes, 0);
-  const totalCalories = activityData.reduce((acc, curr) => acc + curr.caloriesBurned, 0);
+  const { maxDuration, maxCalories, totalMinutes, totalCalories } = useMemo(() => {
+    let maxDur = 60;
+    let maxCal = 500;
+    let sumMin = 0;
+    let sumCal = 0;
+    for (const d of activityData) {
+      if (d.durationMinutes > maxDur) maxDur = d.durationMinutes;
+      if (d.caloriesBurned > maxCal) maxCal = d.caloriesBurned;
+      sumMin += d.durationMinutes;
+      sumCal += d.caloriesBurned;
+    }
+    return {
+      maxDuration: maxDur,
+      maxCalories: maxCal,
+      totalMinutes: sumMin,
+      totalCalories: sumCal,
+    };
+  }, [activityData]);
 
   return (
     <Card style={styles.card}>
@@ -133,7 +146,9 @@ export const ActivityChart: React.FC<ActivityChartProps> = ({ activityData }) =>
       </View>
     </Card>
   );
-};
+});
+
+ActivityChart.displayName = 'ActivityChart';
 
 const styles = StyleSheet.create({
   card: {

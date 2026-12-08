@@ -6,13 +6,26 @@ import {
 import { WorkoutSession } from '@/types';
 import { WorkoutSessionRow } from '@/types/database';
 
+export const WORKOUT_SESSION_COLUMNS =
+  'id,user_id,workout_id,workout_title,started_at,completed_at,duration_seconds,calories_burned,total_volume_kg,exercises,notes';
+
+export const DEFAULT_SESSION_PAGE_SIZE = 20;
+
 export const WorkoutRepository = {
-  async fetchSessions(userId: string): Promise<WorkoutSession[]> {
+  async fetchSessions(
+    userId: string,
+    page = 0,
+    pageSize = DEFAULT_SESSION_PAGE_SIZE
+  ): Promise<WorkoutSession[]> {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+
     const { data, error } = await supabase
       .from('workout_sessions')
-      .select('*')
+      .select(WORKOUT_SESSION_COLUMNS)
       .eq('user_id', userId)
-      .order('completed_at', { ascending: false });
+      .order('completed_at', { ascending: false })
+      .range(from, to);
 
     if (error) {
       throw new Error(`Failed to fetch workout sessions: ${error.message}`);
@@ -30,7 +43,7 @@ export const WorkoutRepository = {
     const { data, error } = await supabase
       .from('workout_sessions')
       .insert(payload)
-      .select('*')
+      .select(WORKOUT_SESSION_COLUMNS)
       .single();
 
     if (error || !data) {
@@ -50,7 +63,7 @@ export const WorkoutRepository = {
       .update({ notes: notes.trim() || null })
       .eq('id', sessionId)
       .eq('user_id', userId)
-      .select('*')
+      .select(WORKOUT_SESSION_COLUMNS)
       .single();
 
     if (error || !data) {

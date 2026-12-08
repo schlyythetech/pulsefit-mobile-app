@@ -236,3 +236,16 @@ CREATE POLICY "Users can update own avatar"
 CREATE POLICY "Users can delete own avatar"
   ON storage.objects FOR DELETE TO authenticated
   USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ============================================================================
+-- PERFORMANCE INDEXES (Migration 0003)
+-- ============================================================================
+
+CREATE INDEX IF NOT EXISTS idx_workout_sessions_user_completed
+  ON public.workout_sessions (user_id, completed_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_weight_logs_user_date
+  ON public.weight_logs (user_id, date DESC, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_user_achievements_user
+  ON public.user_achievements (user_id);

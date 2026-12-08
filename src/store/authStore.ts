@@ -47,6 +47,9 @@ const resolveAvatarUrl = async (avatarUrl?: string): Promise<string | null> => {
   }
 };
 
+const PROFILE_COLUMNS =
+  'id,email,name,avatar_url,fitness_goal,experience_level,height_cm,weight_kg,target_weight_kg,preferred_workout_days,preferred_unit,notifications_enabled,rest_timer_sound,onboarding_completed,created_at';
+
 const fetchOrCreateProfile = async (
   userId: string,
   email: string,
@@ -54,7 +57,7 @@ const fetchOrCreateProfile = async (
 ): Promise<UserProfile> => {
   const { data, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select(PROFILE_COLUMNS)
     .eq('id', userId)
     .maybeSingle();
 
@@ -77,7 +80,7 @@ const fetchOrCreateProfile = async (
   const { data: created, error: insertError } = await supabase
     .from('profiles')
     .upsert(insertPayload, { onConflict: 'id' })
-    .select('*')
+    .select(PROFILE_COLUMNS)
     .single();
 
   if (insertError || !created) {
@@ -407,7 +410,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           .from('profiles')
           .update(rowPayload)
           .eq('id', currentUser.id)
-          .select('*')
+          .select(PROFILE_COLUMNS)
           .single();
 
         if (error || !data) {

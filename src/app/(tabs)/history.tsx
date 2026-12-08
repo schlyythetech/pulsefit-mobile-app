@@ -40,15 +40,13 @@ export default function HistoryScreen() {
   const user = useAuthStore((s) => s.user);
   const isGuestMode = useAuthStore((s) => s.isGuestMode);
   const preferredUnit = user?.preferredUnit ?? 'metric';
-  const {
-    sessions,
-    isLoading,
-    isMutating,
-    error,
-    loadStore,
-    updateSessionNotes,
-    deleteSession,
-  } = useWorkoutStore();
+  const sessions = useWorkoutStore((s) => s.sessions);
+  const isLoading = useWorkoutStore((s) => s.isLoading);
+  const isMutating = useWorkoutStore((s) => s.isMutating);
+  const error = useWorkoutStore((s) => s.error);
+  const loadStore = useWorkoutStore((s) => s.loadStore);
+  const updateSessionNotes = useWorkoutStore((s) => s.updateSessionNotes);
+  const deleteSession = useWorkoutStore((s) => s.deleteSession);
   const syncWeeklyActivity = useFitnessStore((s) => s.syncWeeklyActivity);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -272,6 +270,10 @@ export default function HistoryScreen() {
           renderItem={renderSessionItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
