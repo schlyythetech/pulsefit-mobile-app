@@ -65,6 +65,7 @@ export default function ProfileScreen() {
     user?.targetWeightKg?.toString() || '75'
   );
 
+  const preferredUnit = user?.preferredUnit ?? 'metric';
   const bmiInfo = calculateBMI(user?.weightKg || 75, user?.heightCm || 175);
   const supabaseConnected = isSupabaseConfigured();
 
@@ -278,7 +279,7 @@ export default function ProfileScreen() {
             <View style={styles.statCol}>
               <Text style={[styles.statLabel, { color: colors.textMuted }]}>Weight</Text>
               <Text style={[styles.statVal, { color: colors.text }]}>
-                {formatWeight(user?.weightKg || 75)}
+                {formatWeight(user?.weightKg || 75, preferredUnit)}
               </Text>
             </View>
 

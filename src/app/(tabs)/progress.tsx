@@ -68,6 +68,7 @@ export default function ProgressScreen() {
   // Latest weight & BMI
   const latestWeight = weightHistory[0]?.weightKg || user?.weightKg || 78.5;
   const targetWeight = user?.targetWeightKg || 80.0;
+  const preferredUnit = user?.preferredUnit ?? 'metric';
   const bmiInfo = calculateBMI(latestWeight, user?.heightCm || 175);
 
   const handleSaveWeight = async () => {
@@ -171,7 +172,7 @@ export default function ProgressScreen() {
           />
           <StatCard
             label="Total Volume"
-            value={formatVolume(totalVolume)}
+            value={formatVolume(totalVolume, preferredUnit)}
             icon={<Dumbbell size={16} color={colors.purple} />}
             accentColor={colors.purple}
             subtitle="Iron lifted"
@@ -200,14 +201,14 @@ export default function ProgressScreen() {
           <View style={[styles.weightMetricsRow, { backgroundColor: colors.surfaceElevated }]}>
             <View style={styles.weightCol}>
               <Text style={[styles.metricMuted, { color: colors.textMuted }]}>Current</Text>
-              <Text style={[styles.weightValue, { color: colors.text }]}>{formatWeight(latestWeight)}</Text>
+              <Text style={[styles.weightValue, { color: colors.text }]}>{formatWeight(latestWeight, preferredUnit)}</Text>
             </View>
 
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
             <View style={styles.weightCol}>
               <Text style={[styles.metricMuted, { color: colors.textMuted }]}>Target</Text>
-              <Text style={[styles.weightValue, { color: colors.text }]}>{formatWeight(targetWeight)}</Text>
+              <Text style={[styles.weightValue, { color: colors.text }]}>{formatWeight(targetWeight, preferredUnit)}</Text>
             </View>
 
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -240,7 +241,7 @@ export default function ProgressScreen() {
                   <Text style={[styles.weightDateText, { color: colors.textSecondary }]}>{formatDate(w.date)}</Text>
                 </View>
                 <View style={styles.weightRightActions}>
-                  <Text style={[styles.weightKgText, { color: colors.primary }]}>{formatWeight(w.weightKg)}</Text>
+                  <Text style={[styles.weightKgText, { color: colors.primary }]}>{formatWeight(w.weightKg, preferredUnit)}</Text>
                   <TouchableOpacity
                     accessibilityLabel="Delete weight log"
                     onPress={() => handleDeleteWeight(w.id)}
