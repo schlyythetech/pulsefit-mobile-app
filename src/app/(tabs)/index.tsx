@@ -35,9 +35,9 @@ import { formatRelativeTime } from '@/utils/formatters';
 
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
-  const { user } = useAuthStore();
-  const { workouts, sessions, activeWorkout, startWorkout } = useWorkoutStore();
-  const { weeklyActivity } = useFitnessStore();
+  const { user, isGuestMode } = useAuthStore();
+  const { workouts, sessions, activeWorkout, startWorkout, loadStore } = useWorkoutStore();
+  const { weeklyActivity, loadFitnessData } = useFitnessStore();
   const [refreshing, setRefreshing] = React.useState(false);
 
   const streak = calculateStreak(sessions);
@@ -63,11 +63,11 @@ export default function HomeScreen() {
     });
   };
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 600);
+    await loadStore(user?.id, isGuestMode);
+    await loadFitnessData(user?.id, useWorkoutStore.getState().sessions, isGuestMode);
+    setRefreshing(false);
   };
 
   const handleQuickStart = () => {

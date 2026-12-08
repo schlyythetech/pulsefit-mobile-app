@@ -15,6 +15,7 @@ import {
   Dumbbell,
   Flame,
   Heart,
+  LucideIcon,
   Sparkles,
   Trophy,
 } from 'lucide-react-native';
@@ -27,7 +28,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/store/themeStore';
 import { ExperienceLevel, FitnessGoal } from '@/types';
 
-const GOALS: { id: FitnessGoal; label: string; desc: string; icon: any }[] = [
+const GOALS: { id: FitnessGoal; label: string; desc: string; icon: LucideIcon }[] = [
   {
     id: 'muscle_gain',
     label: 'Build Muscle & Hypertrophy',

@@ -1,62 +1,241 @@
-import { ACHIEVEMENTS, WEIGHT_HISTORY, WEEKLY_ACTIVITY } from '@/services/mockData';
+import { FitnessRepository } from '@/services/fitnessRepository';
+import { getErrorMessage } from '@/services/mappers';
+import { ACHIEVEMENTS, INITIAL_USER_PROFILE, WEIGHT_HISTORY } from '@/services/mockData';
 import { StorageService } from '@/services/storage';
-import { Achievement, DailyActivity, WeightEntry } from '@/types';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { Achievement, DailyActivity, WeightEntry, WorkoutSession } from '@/types';
 import { create } from 'zustand';
+
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+export const computeWeeklyActivityFromSessions = (
+  sessions: WorkoutSession[],
+  referenceDate = new Date()
+): DailyActivity[] => {
+  const days: DailyActivity[] = [];
+  const base = new Date(referenceDate);
+  base.setHours(0, 0, 0, 0);
+
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date(base);
+    d.setDate(base.getDate() - offset);
+    const isoDate = d.toISOString().split('T')[0];
+
+    const matching = sessions.filter(
+      (s) => s.completedAt.split('T')[0] === isoDate
+    );
+
+    const durationMinutes = matching.reduce(
+      (sum, s) => sum + Math.max(1, Math.round(s.durationSeconds / 60)),
+      0
+    );
+    const caloriesBurned = matching.reduce((sum, s) => sum + s.caloriesBurned, 0);
+
+    days.push({
+      date: isoDate,
+      dayOfWeek: DAY_LABELS[d.getDay()],
+      durationMinutes,
+      caloriesBurned,
+      workoutsCompleted: matching.length,
+    });
+  }
+
+  return days;
+};
 
 interface FitnessStoreState {
   weeklyActivity: DailyActivity[];
   weightHistory: WeightEntry[];
   achievements: Achievement[];
   isLoading: boolean;
+  isMutating: boolean;
+  error: string | null;
 
-  loadFitnessData: () => Promise<void>;
-  logWeight: (weightKg: number, note?: string) => Promise<void>;
+  loadFitnessData: (
+    userId?: string,
+    sessions?: WorkoutSession[],
+    isGuest?: boolean
+  ) => Promise<void>;
+  syncWeeklyActivity: (sessions: WorkoutSession[]) => void;
+  logWeight: (
+    weightKg: number,
+    note?: string,
+    userId?: string,
+    isGuest?: boolean
+  ) => Promise<boolean>;
+  deleteWeightLog: (
+    entryId: string,
+    userId?: string,
+    isGuest?: boolean
+  ) => Promise<boolean>;
   recordCompletedWorkout: (durationMinutes: number, caloriesBurned: number) => Promise<void>;
-  unlockAchievement: (achievementId: string) => Promise<void>;
+  unlockAchievement: (
+    achievementId: string,
+    userId?: string,
+    isGuest?: boolean
+  ) => Promise<void>;
+  resetUserData: () => void;
+  clearError: () => void;
 }
 
 export const useFitnessStore = create<FitnessStoreState>((set, get) => ({
-  weeklyActivity: WEEKLY_ACTIVITY,
-  weightHistory: WEIGHT_HISTORY,
-  achievements: ACHIEVEMENTS,
+  weeklyActivity: computeWeeklyActivityFromSessions([]),
+  weightHistory: [],
+  achievements: ACHIEVEMENTS.map((a) => ({ ...a, isUnlocked: false, currentValue: 0 })),
   isLoading: false,
+  isMutating: false,
+  error: null,
 
-  loadFitnessData: async () => {
-    set({ isLoading: true });
+  clearError: () => set({ error: null }),
+
+  resetUserData: () =>
+    set({
+      weeklyActivity: computeWeeklyActivityFromSessions([]),
+      weightHistory: [],
+      achievements: ACHIEVEMENTS.map((a) => ({ ...a, isUnlocked: false, currentValue: 0 })),
+      error: null,
+    }),
+
+  syncWeeklyActivity: (sessions: WorkoutSession[]) => {
+    set({ weeklyActivity: computeWeeklyActivityFromSessions(sessions) });
+  },
+
+  loadFitnessData: async (
+    userId?: string,
+    sessions: WorkoutSession[] = [],
+    isGuest = false
+  ) => {
+    set({ isLoading: true, error: null });
+    const computedWeekly = computeWeeklyActivityFromSessions(sessions);
+
     try {
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        const [remoteWeights, remoteUnlocked] = await Promise.all([
+          FitnessRepository.fetchWeightLogs(userId),
+          FitnessRepository.fetchUnlockedAchievements(userId),
+        ]);
+
+        const unlockedMap = new Map(
+          remoteUnlocked.map((row) => [row.achievement_id, row.unlocked_at])
+        );
+
+        const mergedAchievements = ACHIEVEMENTS.map((ach) => {
+          const unlockedAt = unlockedMap.get(ach.id);
+          return {
+            ...ach,
+            isUnlocked: Boolean(unlockedAt),
+            unlockedAt: unlockedAt ? unlockedAt.split('T')[0] : undefined,
+            currentValue: unlockedAt ? ach.targetValue : Math.min(sessions.length, ach.targetValue),
+          };
+        });
+
+        await Promise.all([
+          StorageService.set(StorageService.KEYS.WEIGHT_HISTORY, remoteWeights),
+          StorageService.set(StorageService.KEYS.ACHIEVEMENTS, mergedAchievements),
+        ]);
+
+        set({
+          weightHistory: remoteWeights,
+          achievements: mergedAchievements,
+          weeklyActivity: computedWeekly,
+          isLoading: false,
+        });
+        return;
+      }
+
+      const useDemoFallback = isGuest || userId === INITIAL_USER_PROFILE.id;
       const storedWeight = await StorageService.get<WeightEntry[]>(
         StorageService.KEYS.WEIGHT_HISTORY,
-        WEIGHT_HISTORY
+        useDemoFallback ? WEIGHT_HISTORY : []
       );
       const storedAchievements = await StorageService.get<Achievement[]>(
         StorageService.KEYS.ACHIEVEMENTS,
-        ACHIEVEMENTS
+        useDemoFallback
+          ? ACHIEVEMENTS
+          : ACHIEVEMENTS.map((a) => ({ ...a, isUnlocked: false, currentValue: 0 }))
       );
 
       set({
         weightHistory: storedWeight,
         achievements: storedAchievements,
-        weeklyActivity: WEEKLY_ACTIVITY,
+        weeklyActivity: computedWeekly,
         isLoading: false,
       });
-    } catch (e) {
-      console.warn('[FitnessStore] Load failed:', e);
-      set({ isLoading: false });
+    } catch (err: unknown) {
+      const cachedWeight = await StorageService.get<WeightEntry[]>(
+        StorageService.KEYS.WEIGHT_HISTORY,
+        []
+      );
+      set({
+        weightHistory: cachedWeight,
+        weeklyActivity: computedWeekly,
+        isLoading: false,
+        error: getErrorMessage(err, 'Failed to load progress data'),
+      });
     }
   },
 
-  logWeight: async (weightKg: number, note?: string) => {
+  logWeight: async (
+    weightKg: number,
+    note?: string,
+    userId?: string,
+    isGuest = false
+  ): Promise<boolean> => {
+    set({ isMutating: true, error: null });
     const today = new Date().toISOString().split('T')[0];
-    const newEntry: WeightEntry = {
-      id: `w_${Date.now()}`,
-      date: today,
-      weightKg,
-      note,
-    };
 
-    const updated = [newEntry, ...get().weightHistory];
-    set({ weightHistory: updated });
-    await StorageService.set(StorageService.KEYS.WEIGHT_HISTORY, updated);
+    try {
+      let savedEntry: WeightEntry;
+
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        savedEntry = await FitnessRepository.createWeightLog(
+          { date: today, weightKg, note: note?.trim() || undefined },
+          userId
+        );
+      } else {
+        savedEntry = {
+          id: `w_${Date.now()}`,
+          date: today,
+          weightKg,
+          note: note?.trim() || undefined,
+        };
+      }
+
+      const updated = [savedEntry, ...get().weightHistory];
+      await StorageService.set(StorageService.KEYS.WEIGHT_HISTORY, updated);
+      set({ weightHistory: updated, isMutating: false });
+      return true;
+    } catch (err: unknown) {
+      set({
+        isMutating: false,
+        error: getErrorMessage(err, 'Failed to save weight entry'),
+      });
+      return false;
+    }
+  },
+
+  deleteWeightLog: async (
+    entryId: string,
+    userId?: string,
+    isGuest = false
+  ): Promise<boolean> => {
+    set({ isMutating: true, error: null });
+    try {
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        await FitnessRepository.deleteWeightLog(entryId, userId);
+      }
+
+      const updated = get().weightHistory.filter((entry) => entry.id !== entryId);
+      await StorageService.set(StorageService.KEYS.WEIGHT_HISTORY, updated);
+      set({ weightHistory: updated, isMutating: false });
+      return true;
+    } catch (err: unknown) {
+      set({
+        isMutating: false,
+        error: getErrorMessage(err, 'Failed to delete weight entry'),
+      });
+      return false;
+    }
   },
 
   recordCompletedWorkout: async (durationMinutes: number, caloriesBurned: number) => {
@@ -72,11 +251,9 @@ export const useFitnessStore = create<FitnessStoreState>((set, get) => ({
         workoutsCompleted: currentActivity[todayIndex].workoutsCompleted + 1,
       };
     } else {
-      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      const dayOfWeek = days[new Date().getDay()];
       currentActivity.push({
         date: today,
-        dayOfWeek,
+        dayOfWeek: DAY_LABELS[new Date().getDay()],
         caloriesBurned,
         durationMinutes,
         workoutsCompleted: 1,
@@ -86,21 +263,32 @@ export const useFitnessStore = create<FitnessStoreState>((set, get) => ({
     set({ weeklyActivity: currentActivity });
   },
 
-  unlockAchievement: async (achievementId: string) => {
-    const updated = get().achievements.map((ach) => {
-      if (ach.id === achievementId) {
-        return {
-          ...ach,
-          isUnlocked: true,
-          unlockedAt: new Date().toISOString().split('T')[0],
-          currentValue: ach.targetValue,
-        };
+  unlockAchievement: async (
+    achievementId: string,
+    userId?: string,
+    isGuest = false
+  ) => {
+    try {
+      if (isSupabaseConfigured() && userId && !isGuest) {
+        await FitnessRepository.unlockAchievement(userId, achievementId);
       }
-      return ach;
-    });
 
-    set({ achievements: updated });
-    await StorageService.set(StorageService.KEYS.ACHIEVEMENTS, updated);
+      const updated = get().achievements.map((ach) => {
+        if (ach.id === achievementId) {
+          return {
+            ...ach,
+            isUnlocked: true,
+            unlockedAt: new Date().toISOString().split('T')[0],
+            currentValue: ach.targetValue,
+          };
+        }
+        return ach;
+      });
+
+      set({ achievements: updated });
+      await StorageService.set(StorageService.KEYS.ACHIEVEMENTS, updated);
+    } catch (err: unknown) {
+      set({ error: getErrorMessage(err, 'Failed to save achievement') });
+    }
   },
 }));
-

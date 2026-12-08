@@ -30,6 +30,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { BorderRadius, Spacing, Typography } from '@/constants/theme';
+import { useAuthStore } from '@/store/authStore';
 import { useFitnessStore } from '@/store/fitnessStore';
 import { useTheme } from '@/store/themeStore';
 import { useWorkoutStore } from '@/store/workoutStore';
@@ -38,8 +39,11 @@ import { formatDuration, formatVolume } from '@/utils/formatters';
 
 export default function ActiveWorkoutScreen() {
   const { colors, isDark } = useTheme();
+  const user = useAuthStore((s) => s.user);
+  const isGuestMode = useAuthStore((s) => s.isGuestMode);
   const {
     activeWorkout,
+    isMutating,
     tickWorkoutTimer,
     pauseWorkout,
     resumeWorkout,
@@ -54,7 +58,7 @@ export default function ActiveWorkoutScreen() {
     getExerciseById,
   } = useWorkoutStore();
 
-  const { recordCompletedWorkout } = useFitnessStore();
+  const syncWeeklyActivity = useFitnessStore((s) => s.syncWeeklyActivity);
 
   const [completionModalVisible, setCompletionModalVisible] = useState(false);
   const [completedSession, setCompletedSession] = useState<WorkoutSession | null>(null);
@@ -97,14 +101,17 @@ export default function ActiveWorkoutScreen() {
           text: 'Finish & Save',
           style: 'default',
           onPress: async () => {
-            const session = await finishWorkout(workoutNotes);
+            const session = await finishWorkout(workoutNotes, user?.id, isGuestMode);
             if (session) {
-              await recordCompletedWorkout(
-                Math.max(1, Math.round(session.durationSeconds / 60)),
-                session.caloriesBurned
-              );
+              syncWeeklyActivity(useWorkoutStore.getState().sessions);
               setCompletedSession(session);
               setCompletionModalVisible(true);
+            } else {
+              const storeError = useWorkoutStore.getState().error;
+              Alert.alert(
+                'Save Failed',
+                storeError || 'Could not save your workout session. Please try again.'
+              );
             }
           },
         },
@@ -389,6 +396,7 @@ export default function ActiveWorkoutScreen() {
           title="Finish & Log Workout"
           size="lg"
           variant="primary"
+          loading={isMutating}
           onPress={handleFinishWorkout}
           icon={<Award size={20} color={colors.textOnPrimary} />}
           style={styles.finishBtn}

@@ -26,7 +26,7 @@ export const RestTimerModal: React.FC = () => {
 
   // Set interval timer while active
   useEffect(() => {
-    let interval: any = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
     if (restTimer.active && !restTimer.isPaused) {
       interval = setInterval(() => {
         tickRestTimer();

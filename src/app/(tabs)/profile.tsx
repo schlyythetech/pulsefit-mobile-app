@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -9,16 +11,19 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
   Bell,
   Calendar,
+  Camera,
   Check,
   ChevronRight,
   Database,
   Edit2,
   LogOut,
+  LucideIcon,
   Moon,
   Scale,
   Settings,
@@ -41,7 +46,14 @@ const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function ProfileScreen() {
   const { colors, isDark, themePreference, setThemePreference } = useTheme();
-  const { user, updateProfile, logout } = useAuthStore();
+  const {
+    user,
+    avatarDisplayUrl,
+    isUploadingAvatar,
+    updateProfile,
+    uploadAvatar,
+    logout,
+  } = useAuthStore();
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [supabaseModalVisible, setSupabaseModalVisible] = useState(false);
 
@@ -90,15 +102,56 @@ export default function ProfileScreen() {
       return;
     }
 
-    await updateProfile({
-      name: editName,
+    const saved = await updateProfile({
+      name: editName.trim() || user?.name || 'Athlete',
       heightCm: h,
       weightKg: w,
       targetWeightKg: isNaN(tw) ? w : tw,
     });
 
+    if (!saved) {
+      Alert.alert(
+        'Update Failed',
+        useAuthStore.getState().error ?? 'Could not save profile changes.'
+      );
+      return;
+    }
+
     setEditModalVisible(false);
     Alert.alert('Success', 'Profile updated successfully.');
+  };
+
+  const handlePickAvatar = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Permission Required',
+        'Please allow photo library access to upload a profile picture.'
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (result.canceled || !result.assets?.[0]) {
+      return;
+    }
+
+    const asset = result.assets[0];
+    const ok = await uploadAvatar(asset.uri, asset.mimeType ?? 'image/jpeg');
+    if (ok) {
+      Alert.alert('Avatar Updated', 'Your profile photo has been uploaded securely.');
+    } else {
+      Alert.alert(
+        'Upload Failed',
+        useAuthStore.getState().error ?? 'Could not upload profile photo.'
+      );
+    }
   };
 
   const handleLogout = () => {
@@ -115,7 +168,7 @@ export default function ProfileScreen() {
     ]);
   };
 
-  const THEME_OPTIONS: { id: ThemePreference; title: string; subtitle: string; icon: any }[] = [
+  const THEME_OPTIONS: { id: ThemePreference; title: string; subtitle: string; icon: LucideIcon }[] = [
     {
       id: 'light',
       title: 'Light Mode',
@@ -166,11 +219,32 @@ export default function ProfileScreen() {
         {/* User Profile Card */}
         <Card style={styles.profileCard}>
           <View style={styles.avatarRow}>
-            <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.avatarText, { color: colors.textOnPrimary }]}>
-                {user?.name ? user.name[0].toUpperCase() : 'U'}
-              </Text>
-            </View>
+            <TouchableOpacity
+              accessibilityLabel="Change profile photo"
+              onPress={handlePickAvatar}
+              disabled={isUploadingAvatar}
+              style={styles.avatarWrapper}
+            >
+              <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+                {isUploadingAvatar ? (
+                  <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                ) : avatarDisplayUrl ? (
+                  <Image source={{ uri: avatarDisplayUrl }} style={styles.avatarImage} />
+                ) : (
+                  <Text style={[styles.avatarText, { color: colors.textOnPrimary }]}>
+                    {user?.name ? user.name[0].toUpperCase() : 'U'}
+                  </Text>
+                )}
+              </View>
+              <View
+                style={[
+                  styles.cameraBadge,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                ]}
+              >
+                <Camera size={12} color={colors.primary} />
+              </View>
+            </TouchableOpacity>
             <View style={styles.userInfo}>
               <Text style={[styles.userName, { color: colors.text }]}>
                 {user?.name || 'Athlete'}
@@ -377,7 +451,9 @@ export default function ProfileScreen() {
             </View>
             <Switch
               value={user?.restTimerSound ?? true}
-              onValueChange={(val) => updateProfile({ restTimerSound: val })}
+              onValueChange={(val) => {
+                void updateProfile({ restTimerSound: val });
+              }}
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor={user?.restTimerSound ? colors.textOnPrimary : '#f4f3f4'}
             />
@@ -607,10 +683,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.md,
   },
+  avatarWrapper: {
+    position: 'relative',
+  },
   avatar: {
     width: 64,
     height: 64,
     borderRadius: BorderRadius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 64,
+    height: 64,
+    borderRadius: BorderRadius.full,
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 24,
+    height: 24,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
