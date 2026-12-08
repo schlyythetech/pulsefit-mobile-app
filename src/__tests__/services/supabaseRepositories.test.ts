@@ -104,7 +104,8 @@ describe('Supabase Mappers, Repositories & Storage Service', () => {
     };
 
     it('fetches and maps sessions ordered by completed_at desc', async () => {
-      const orderMock = jest.fn(async () => ({ data: [sampleRow], error: null }));
+      const rangeMock = jest.fn(async () => ({ data: [sampleRow], error: null }));
+      const orderMock = jest.fn(() => ({ range: rangeMock }));
       const eqMock = jest.fn(() => ({ order: orderMock }));
       const selectMock = jest.fn(() => ({ eq: eqMock }));
       mockFrom.mockReturnValue({ select: selectMock });
@@ -113,17 +114,18 @@ describe('Supabase Mappers, Repositories & Storage Service', () => {
 
       expect(mockFrom).toHaveBeenCalledWith('workout_sessions');
       expect(eqMock).toHaveBeenCalledWith('user_id', 'user-123');
+      expect(rangeMock).toHaveBeenCalledWith(0, 19);
       expect(sessions).toHaveLength(1);
       expect(sessions[0]).toEqual(mapWorkoutSessionRowToDomain(sampleRow));
     });
 
     it('throws descriptive error when Supabase returns RLS or network failure on fetch', async () => {
-      const orderMock = jest.fn(async () => ({
+      const rangeMock = jest.fn(async () => ({
         data: null,
         error: { message: 'new row violates row-level security policy' },
       }));
       mockFrom.mockReturnValue({
-        select: () => ({ eq: () => ({ order: orderMock }) }),
+        select: () => ({ eq: () => ({ order: () => ({ range: rangeMock }) }) }),
       });
 
       await expect(WorkoutRepository.fetchSessions('user-123')).rejects.toThrow(

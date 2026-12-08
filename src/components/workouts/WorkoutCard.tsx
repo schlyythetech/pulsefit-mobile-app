@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight, Clock, Dumbbell, Flame, Play } from 'lucide-react-native';
@@ -14,18 +14,18 @@ interface WorkoutCardProps {
   compact?: boolean;
 }
 
-export const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, compact = false }) => {
+export const WorkoutCard: React.FC<WorkoutCardProps> = memo(({ workout, compact = false }) => {
   const { colors } = useTheme();
-  const { startWorkout } = useWorkoutStore();
+  const startWorkout = useWorkoutStore((s) => s.startWorkout);
 
-  const handleStart = () => {
+  const handleStart = useCallback(() => {
     startWorkout(workout);
     router.push('/workout/active');
-  };
+  }, [startWorkout, workout]);
 
-  const handleViewDetails = () => {
+  const handleViewDetails = useCallback(() => {
     router.push(`/workout/${workout.id}`);
-  };
+  }, [workout.id]);
 
   if (compact) {
     return (
@@ -128,7 +128,9 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, compact = fal
       </View>
     </Card>
   );
-};
+});
+
+WorkoutCard.displayName = 'WorkoutCard';
 
 const styles = StyleSheet.create({
   card: {

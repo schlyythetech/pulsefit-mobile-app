@@ -35,9 +35,15 @@ import { formatRelativeTime } from '@/utils/formatters';
 
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
-  const { user, isGuestMode } = useAuthStore();
-  const { workouts, sessions, activeWorkout, startWorkout, loadStore } = useWorkoutStore();
-  const { weeklyActivity, loadFitnessData } = useFitnessStore();
+  const user = useAuthStore((s) => s.user);
+  const isGuestMode = useAuthStore((s) => s.isGuestMode);
+  const workouts = useWorkoutStore((s) => s.workouts);
+  const sessions = useWorkoutStore((s) => s.sessions);
+  const activeWorkoutTitle = useWorkoutStore((s) => s.activeWorkout?.workoutTitle ?? null);
+  const startWorkout = useWorkoutStore((s) => s.startWorkout);
+  const loadStore = useWorkoutStore((s) => s.loadStore);
+  const weeklyActivity = useFitnessStore((s) => s.weeklyActivity);
+  const loadFitnessData = useFitnessStore((s) => s.loadFitnessData);
   const [refreshing, setRefreshing] = React.useState(false);
 
   const streak = calculateStreak(sessions);
@@ -128,7 +134,7 @@ export default function HomeScreen() {
         </View>
 
         {/* Active Workout Resumption Banner if in progress */}
-        {activeWorkout && (
+        {activeWorkoutTitle && (
           <Card
             highlighted
             onPress={() => router.push('/workout/active')}
@@ -147,7 +153,7 @@ export default function HomeScreen() {
                   Workout in Progress
                 </Text>
                 <Text style={[styles.activeBannerSub, { color: colors.text }]}>
-                  {activeWorkout.workoutTitle}
+                  {activeWorkoutTitle}
                 </Text>
               </View>
             </View>

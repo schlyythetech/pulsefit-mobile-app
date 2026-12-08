@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Check, Flame } from 'lucide-react-native';
 import { Card } from '@/components/ui/Card';
@@ -11,7 +11,7 @@ interface WeeklyStreakCardProps {
   weeklyActivity: DailyActivity[];
 }
 
-export const WeeklyStreakCard: React.FC<WeeklyStreakCardProps> = ({
+export const WeeklyStreakCard: React.FC<WeeklyStreakCardProps> = memo(({
   streakDays,
   weeklyActivity,
 }) => {
@@ -78,7 +78,9 @@ export const WeeklyStreakCard: React.FC<WeeklyStreakCardProps> = ({
       </View>
     </Card>
   );
-};
+});
+
+WeeklyStreakCard.displayName = 'WeeklyStreakCard';
 
 const styles = StyleSheet.create({
   card: {

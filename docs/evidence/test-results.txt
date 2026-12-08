@@ -1,77 +1,103 @@
-PASS src/__tests__/services/supabaseRepositories.test.ts (8.95 s)
+PASS src/__tests__/services/supabaseRepositories.test.ts
   Supabase Mappers, Repositories & Storage Service
     Database Mappers (snake_case <-> camelCase)
-      √ maps ProfileRow to UserProfile and ProfileUpdates back to snake_case (16 ms)
-      √ maps WorkoutSession domain draft to insert row including user_id (1 ms)
+      √ maps ProfileRow to UserProfile and ProfileUpdates back to snake_case (15 ms)
+      √ maps WorkoutSession domain draft to insert row including user_id (11 ms)
     WorkoutRepository (CRUD + Error Handling)
-      √ fetches and maps sessions ordered by completed_at desc (8 ms)
-      √ throws descriptive error when Supabase returns RLS or network failure on fetch (10 ms)
+      √ fetches and maps sessions ordered by completed_at desc (9 ms)
+      √ throws descriptive error when Supabase returns RLS or network failure on fetch (15 ms)
       √ creates a session and throws if Supabase rejects insert (3 ms)
-      √ deletes a session scoped by both id and user_id (1 ms)
+      √ deletes a session scoped by both id and user_id (2 ms)
     FitnessRepository
-      √ creates a weight log and throws on error (1 ms)
+      √ creates a weight log and throws on error (2 ms)
     AvatarService (Storage Security & Edge Cases)
-      √ rejects unsupported MIME types before calling storage upload (12 ms)
+      √ rejects unsupported MIME types before calling storage upload (9 ms)
       √ rejects files larger than 2 MB (3 ms)
-      √ uploads valid image to user-scoped path and returns signed URL (3 ms)
+      √ uploads valid image to user-scoped path and returns signed URL (4 ms)
 
-PASS src/__tests__/utils/calculations.test.ts (9.518 s)
+PASS src/__tests__/utils/calculations.test.ts (5.212 s)
   Fitness Utilities & Calculations
     calculateBMI
       √ classifies underweight, normal, overweight, and obese accurately (11 ms)
-      √ returns Unknown for invalid zero or negative dimensions (2 ms)
+      √ returns Unknown for invalid zero or negative dimensions (3 ms)
     calculate1RM
-      √ returns raw weight when reps <= 1 and Brzycki estimate otherwise (1 ms)
+      √ returns raw weight when reps <= 1 and Brzycki estimate otherwise (2 ms)
     calculateStreak
-      √ returns 0 for empty sessions or stale sessions older than yesterday (1 ms)
-      √ counts consecutive workout days accurately (1 ms)
+      √ returns 0 for empty sessions or stale sessions older than yesterday (2 ms)
+      √ counts consecutive workout days accurately (2 ms)
     Formatters
-      √ formats durations including negative edge case and hours
-      √ formats weights and volume in both metric and imperial units (80 ms)
+      √ formats durations including negative edge case and hours (1 ms)
+      √ formats weights and volume in both metric and imperial units (86 ms)
     computeWeeklyActivityFromSessions
-      √ returns 7 days of zeroed activity when there are no sessions (2 ms)
-      √ aggregates duration and calories for multiple workouts on the same day (1 ms)
+      √ returns 7 days of zeroed activity when there are no sessions (1 ms)
+      √ aggregates duration and calories for multiple workouts on the same day (2 ms)
 
-PASS src/__tests__/components/ui.test.tsx (12.721 s)
+PASS src/__tests__/components/ui.test.tsx (7.283 s)
   UI Components
     Button
-      √ renders title and fires onPress when enabled (1204 ms)
+      √ renders title and fires onPress when enabled (838 ms)
       √ blocks press events when disabled (10 ms)
-      √ hides label and disables press when loading (117 ms)
+      √ hides label and disables press when loading (59 ms)
     Input
-      √ renders label, placeholder, and validation error message (112 ms)
-      √ invokes onChangeText and onRightIconPress (10 ms)
+      √ renders label, placeholder, and validation error message (70 ms)
+      √ invokes onChangeText and onRightIconPress (20 ms)
     WorkoutCard
-      √ renders workout metadata and navigates to details on card press (17 ms)
-      √ starts active workout and navigates to /workout/active when Start is tapped (39 ms)
+      √ renders workout metadata and navigates to details on card press (26 ms)
+      √ starts active workout and navigates to /workout/active when Start is tapped (22 ms)
 
-PASS src/__tests__/navigation/rootLayoutGuard.test.tsx (13.149 s)
+PASS src/__tests__/navigation/rootLayoutGuard.test.tsx (7.347 s)
   Navigation & Auth Guard (RootLayout)
-    √ shows session restoration loading state while auth is initializing (377 ms)
-    √ redirects unauthenticated users away from protected (tabs) routes to /(auth)/login (9 ms)
-    √ redirects authenticated users who have not completed onboarding to /onboarding (8 ms)
-    √ redirects fully onboarded authenticated users away from (auth) to /(tabs) (6 ms)
+    √ shows session restoration loading state while auth is initializing (303 ms)
+    √ redirects unauthenticated users away from protected (tabs) routes to /(auth)/login (22 ms)
+    √ redirects authenticated users who have not completed onboarding to /onboarding (7 ms)
+    √ redirects fully onboarded authenticated users away from (auth) to /(tabs) (15 ms)
 
-PASS src/__tests__/forms/authForms.test.tsx (13.465 s)
+PASS src/__tests__/forms/authForms.test.tsx (8.872 s)
   Authentication Forms & Validation
     LoginScreen
-      √ shows validation errors and blocks submit for invalid email and short password (1782 ms)
-      √ submits valid credentials and navigates to /(tabs) (46 ms)
-      √ renders inline error banner when login fails with server error (56 ms)
-      √ navigates to register and forgot-password screens (34 ms)
+      √ shows validation errors and blocks submit for invalid email and short password (1822 ms)
+      √ submits valid credentials and navigates to /(tabs) (115 ms)
+      √ renders inline error banner when login fails with server error (121 ms)
+      √ navigates to register and forgot-password screens (38 ms)
     RegisterScreen
-      √ rejects mismatched passwords and short name (74 ms)
-      √ submits valid registration and routes to /onboarding (56 ms)
+      √ rejects mismatched passwords and short name (75 ms)
+      √ submits valid registration and routes to /onboarding (68 ms)
 
-PASS src/__tests__/defects/defectRegressions.test.tsx (16.2 s)
+PASS src/__tests__/defects/defectRegressions.test.tsx (9.054 s)
   Defect Regression Suite
-    √ DEF-03: classifies BMI 29.9 as Overweight rather than falling through to Normal (13 ms)
-    √ DEF-04: Input preserves internal focus border reset when external onBlur is supplied (695 ms)
-    √ DEF-05: ProgressScreen renders weight in lbs when preferredUnit is imperial (3941 ms)
-    √ DEF-06: themeStore registers Appearance listener at most once across repeated initializations (1 ms)
+    √ DEF-03: classifies BMI 29.9 as Overweight rather than falling through to Normal (10 ms)
+    √ DEF-04: Input preserves internal focus border reset when external onBlur is supplied (495 ms)
+    √ DEF-05: ProgressScreen renders weight in lbs when preferredUnit is imperial (1920 ms)
+    √ DEF-06: themeStore registers Appearance listener at most once across repeated initializations (4 ms)
 
-Test Suites: 6 passed, 6 total
-Tests:       40 passed, 40 total
+  console.log
+    [PERF-RENDER] WorkoutsScreen extra renders during 10 ticks: 0
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:75:13)
+
+  console.log
+    [PERF-RENDER] WorkoutCard extra renders during 10 ticks: 0
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:78:13)
+
+  console.log
+    [PERF-QUERY] workout_sessions select="id,user_id,workout_id,workout_title,started_at,completed_at,duration_seconds,calories_burned,total_volume_kg,exercises,notes" paginated=true
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:97:13)
+
+  console.log
+    [PERF-ALGO] computeWeeklyActivityFromSessions (5000 sessions x 20 runs): 69 ms
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:125:13)
+
+PASS src/__tests__/perf/performanceBenchmark.test.tsx (9.508 s)
+  Performance Profiling & Benchmarks
+    √ measures WorkoutsScreen and WorkoutCard re-renders during 10 timer ticks (3308 ms)
+    √ inspects WorkoutRepository query projection and pagination behavior (6 ms)
+    √ benchmarks computeWeeklyActivityFromSessions across 5,000 sessions (95 ms)
+
+Test Suites: 7 passed, 7 total
+Tests:       43 passed, 43 total
 Snapshots:   0 total
-Time:        19.23 s
+Time:        11.474 s, estimated 17 s
 Ran all test suites.

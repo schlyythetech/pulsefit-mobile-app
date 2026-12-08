@@ -12,35 +12,40 @@ export const computeWeeklyActivityFromSessions = (
   sessions: WorkoutSession[],
   referenceDate = new Date()
 ): DailyActivity[] => {
-  const days: DailyActivity[] = [];
   const base = new Date(referenceDate);
   base.setHours(0, 0, 0, 0);
+
+  // Pre-build 7-day lookup map in O(7)
+  const buckets = new Map<string, DailyActivity>();
+  const orderedDates: string[] = [];
 
   for (let offset = 6; offset >= 0; offset--) {
     const d = new Date(base);
     d.setDate(base.getDate() - offset);
-    const isoDate = d.toISOString().split('T')[0];
-
-    const matching = sessions.filter(
-      (s) => s.completedAt.split('T')[0] === isoDate
-    );
-
-    const durationMinutes = matching.reduce(
-      (sum, s) => sum + Math.max(1, Math.round(s.durationSeconds / 60)),
-      0
-    );
-    const caloriesBurned = matching.reduce((sum, s) => sum + s.caloriesBurned, 0);
-
-    days.push({
+    const isoDate = d.toISOString().slice(0, 10);
+    orderedDates.push(isoDate);
+    buckets.set(isoDate, {
       date: isoDate,
       dayOfWeek: DAY_LABELS[d.getDay()],
-      durationMinutes,
-      caloriesBurned,
-      workoutsCompleted: matching.length,
+      durationMinutes: 0,
+      caloriesBurned: 0,
+      workoutsCompleted: 0,
     });
   }
 
-  return days;
+  // Single O(N) pass over sessions instead of 7 separate filter scans
+  for (let i = 0; i < sessions.length; i++) {
+    const s = sessions[i];
+    const dateKey = s.completedAt.slice(0, 10);
+    const bucket = buckets.get(dateKey);
+    if (bucket) {
+      bucket.durationMinutes += Math.max(1, Math.round(s.durationSeconds / 60));
+      bucket.caloriesBurned += s.caloriesBurned;
+      bucket.workoutsCompleted += 1;
+    }
+  }
+
+  return orderedDates.map((dateKey) => buckets.get(dateKey)!);
 };
 
 interface FitnessStoreState {

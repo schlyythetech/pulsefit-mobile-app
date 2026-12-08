@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight, Dumbbell, Repeat, Target } from 'lucide-react-native';
@@ -12,12 +12,12 @@ interface ExerciseCardProps {
   exercise: Exercise;
 }
 
-export const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise }) => {
+export const ExerciseCard: React.FC<ExerciseCardProps> = memo(({ exercise }) => {
   const { colors } = useTheme();
 
-  const handlePress = () => {
+  const handlePress = useCallback(() => {
     router.push(`/exercise/${exercise.id}`);
-  };
+  }, [exercise.id]);
 
   return (
     <Card onPress={handlePress} style={styles.card}>
@@ -51,7 +51,9 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({ exercise }) => {
       </View>
     </Card>
   );
-};
+});
+
+ExerciseCard.displayName = 'ExerciseCard';
 
 const styles = StyleSheet.create({
   card: {

@@ -3,14 +3,26 @@ import { mapWeightLogRowToDomain, mapWeightLogToInsertRow } from '@/services/map
 import { WeightEntry } from '@/types';
 import { UserAchievementRow, WeightLogRow } from '@/types/database';
 
+export const WEIGHT_LOG_COLUMNS = 'id,user_id,date,weight_kg,note';
+export const USER_ACHIEVEMENT_COLUMNS = 'id,user_id,achievement_id,unlocked_at';
+export const DEFAULT_WEIGHT_PAGE_SIZE = 30;
+
 export const FitnessRepository = {
-  async fetchWeightLogs(userId: string): Promise<WeightEntry[]> {
+  async fetchWeightLogs(
+    userId: string,
+    page = 0,
+    pageSize = DEFAULT_WEIGHT_PAGE_SIZE
+  ): Promise<WeightEntry[]> {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+
     const { data, error } = await supabase
       .from('weight_logs')
-      .select('*')
+      .select(WEIGHT_LOG_COLUMNS)
       .eq('user_id', userId)
       .order('date', { ascending: false })
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(from, to);
 
     if (error) {
       throw new Error(`Failed to load weight logs: ${error.message}`);
@@ -28,7 +40,7 @@ export const FitnessRepository = {
     const { data, error } = await supabase
       .from('weight_logs')
       .insert(payload)
-      .select('*')
+      .select(WEIGHT_LOG_COLUMNS)
       .single();
 
     if (error || !data) {
@@ -53,7 +65,7 @@ export const FitnessRepository = {
   async fetchUnlockedAchievements(userId: string): Promise<UserAchievementRow[]> {
     const { data, error } = await supabase
       .from('user_achievements')
-      .select('*')
+      .select(USER_ACHIEVEMENT_COLUMNS)
       .eq('user_id', userId);
 
     if (error) {

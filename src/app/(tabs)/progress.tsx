@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -40,30 +40,40 @@ import { formatDate, formatVolume, formatWeight } from '@/utils/formatters';
 
 export default function ProgressScreen() {
   const { colors, isDark } = useTheme();
-  const { user, isGuestMode } = useAuthStore();
-  const { sessions } = useWorkoutStore();
-  const {
-    weeklyActivity,
-    weightHistory,
-    achievements,
-    isLoading,
-    isMutating,
-    error,
-    loadFitnessData,
-    logWeight,
-    deleteWeightLog,
-  } = useFitnessStore();
+  const user = useAuthStore((s) => s.user);
+  const isGuestMode = useAuthStore((s) => s.isGuestMode);
+  const sessions = useWorkoutStore((s) => s.sessions);
+  const weeklyActivity = useFitnessStore((s) => s.weeklyActivity);
+  const weightHistory = useFitnessStore((s) => s.weightHistory);
+  const achievements = useFitnessStore((s) => s.achievements);
+  const isLoading = useFitnessStore((s) => s.isLoading);
+  const isMutating = useFitnessStore((s) => s.isMutating);
+  const error = useFitnessStore((s) => s.error);
+  const loadFitnessData = useFitnessStore((s) => s.loadFitnessData);
+  const logWeight = useFitnessStore((s) => s.logWeight);
+  const deleteWeightLog = useFitnessStore((s) => s.deleteWeightLog);
 
   const [weightModalVisible, setWeightModalVisible] = useState(false);
   const [newWeightInput, setNewWeightInput] = useState('');
   const [weightNote, setWeightNote] = useState('');
 
-  // Aggregated totals
-  const totalWorkouts = sessions.length;
-  const totalSeconds = sessions.reduce((acc, curr) => acc + curr.durationSeconds, 0);
-  const totalMinutes = Math.round(totalSeconds / 60);
-  const totalCalories = sessions.reduce((acc, curr) => acc + curr.caloriesBurned, 0);
-  const totalVolume = sessions.reduce((acc, curr) => acc + curr.totalVolumeKg, 0);
+  // Aggregated totals (memoized to avoid recomputation on modal state changes)
+  const { totalWorkouts, totalMinutes, totalCalories, totalVolume } = useMemo(() => {
+    let seconds = 0;
+    let calories = 0;
+    let volume = 0;
+    for (const s of sessions) {
+      seconds += s.durationSeconds;
+      calories += s.caloriesBurned;
+      volume += s.totalVolumeKg;
+    }
+    return {
+      totalWorkouts: sessions.length,
+      totalMinutes: Math.round(seconds / 60),
+      totalCalories: calories,
+      totalVolume: volume,
+    };
+  }, [sessions]);
 
   // Latest weight & BMI
   const latestWeight = weightHistory[0]?.weightKg || user?.weightKg || 78.5;

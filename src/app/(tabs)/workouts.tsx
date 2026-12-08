@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   ScrollView,
@@ -28,7 +28,8 @@ const CATEGORIES = [
 
 export default function WorkoutsScreen() {
   const { colors } = useTheme();
-  const { workouts, exercises } = useWorkoutStore();
+  const workouts = useWorkoutStore((s) => s.workouts);
+  const exercises = useWorkoutStore((s) => s.exercises);
 
   const [activeTab, setActiveTab] = useState<'workouts' | 'exercises'>('workouts');
   const [searchQuery, setSearchQuery] = useState('');
@@ -67,6 +68,18 @@ export default function WorkoutsScreen() {
       return matchesSearch && matchesDifficulty;
     });
   }, [exercises, searchQuery, selectedDifficulty]);
+
+  const renderWorkoutItem = useCallback(
+    ({ item }: { item: (typeof workouts)[number] }) => <WorkoutCard workout={item} />,
+    []
+  );
+
+  const renderExerciseItem = useCallback(
+    ({ item }: { item: (typeof exercises)[number] }) => <ExerciseCard exercise={item} />,
+    []
+  );
+
+  const keyExtractor = useCallback((item: { id: string }) => item.id, []);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top']}>
@@ -152,7 +165,19 @@ export default function WorkoutsScreen() {
           >
             {CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat.id;
-              return (
+              const renderWorkoutItem = useCallback(
+    ({ item }: { item: (typeof workouts)[number] }) => <WorkoutCard workout={item} />,
+    []
+  );
+
+  const renderExerciseItem = useCallback(
+    ({ item }: { item: (typeof exercises)[number] }) => <ExerciseCard exercise={item} />,
+    []
+  );
+
+  const keyExtractor = useCallback((item: { id: string }) => item.id, []);
+
+  return (
                 <TouchableOpacity
                   key={cat.id}
                   style={[
@@ -190,7 +215,19 @@ export default function WorkoutsScreen() {
         </View>
         {(['all', 'beginner', 'intermediate', 'advanced'] as const).map((level) => {
           const isSelected = selectedDifficulty === level;
-          return (
+          const renderWorkoutItem = useCallback(
+    ({ item }: { item: (typeof workouts)[number] }) => <WorkoutCard workout={item} />,
+    []
+  );
+
+  const renderExerciseItem = useCallback(
+    ({ item }: { item: (typeof exercises)[number] }) => <ExerciseCard exercise={item} />,
+    []
+  );
+
+  const keyExtractor = useCallback((item: { id: string }) => item.id, []);
+
+  return (
             <TouchableOpacity
               key={level}
               style={[
@@ -222,10 +259,14 @@ export default function WorkoutsScreen() {
       {activeTab === 'workouts' ? (
         <FlatList
           data={filteredWorkouts}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <WorkoutCard workout={item} />}
+          keyExtractor={keyExtractor}
+          renderItem={renderWorkoutItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={5}
+          removeClippedSubviews
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Dumbbell size={36} color={colors.textMuted} />
@@ -239,10 +280,14 @@ export default function WorkoutsScreen() {
       ) : (
         <FlatList
           data={filteredExercises}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <ExerciseCard exercise={item} />}
+          keyExtractor={keyExtractor}
+          renderItem={renderExerciseItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Dumbbell size={36} color={colors.textMuted} />

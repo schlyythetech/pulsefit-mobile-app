@@ -1,0 +1,31 @@
+  console.log
+    [PERF-RENDER] WorkoutsScreen extra renders during 10 ticks: 0
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:75:13)
+
+  console.log
+    [PERF-RENDER] WorkoutCard extra renders during 10 ticks: 0
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:78:13)
+
+  console.log
+    [PERF-QUERY] workout_sessions select="id,user_id,workout_id,workout_title,started_at,completed_at,duration_seconds,calories_burned,total_volume_kg,exercises,notes" paginated=true
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:104:13)
+
+  console.log
+    [PERF-ALGO] computeWeeklyActivityFromSessions (5000 sessions x 20 runs): 46 ms
+
+      at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:130:13)
+
+PASS src/__tests__/perf/performanceBenchmark.test.tsx (5.899 s)
+  Performance Profiling & Benchmarks
+    √ measures WorkoutsScreen and WorkoutCard re-renders during 10 timer ticks (1129 ms)
+    √ inspects WorkoutRepository query projection and pagination behavior (4 ms)
+    √ benchmarks computeWeeklyActivityFromSessions across 5,000 sessions (63 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        6.537 s, estimated 18 s
+Ran all test suites matching src/__tests__/perf/performanceBenchmark.test.tsx.
