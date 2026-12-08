@@ -17,7 +17,7 @@ export const calculateBMI = (
   if (bmi < 18.5) {
     category = 'Underweight';
     color = '#06B6D4';
-  } else if (bmi >= 25 && bmi < 29.9) {
+  } else if (bmi >= 25 && bmi < 30) {
     category = 'Overweight';
     color = '#F59E0B';
   } else if (bmi >= 30) {
