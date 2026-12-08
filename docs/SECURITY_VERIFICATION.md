@@ -39,25 +39,38 @@ Full automated scan output is recorded in [`docs/evidence/secret-scan.txt`](./ev
 
 ---
 
-## 4. Multi-User RLS & Storage Verification (Live Run Instructions)
+## 4. Multi-User RLS & Storage Verification (Live Run — PASSED 14/14)
 
-> **Current Status:** Automated verification script ([`scripts/verify-rls.mjs`](../scripts/verify-rls.mjs)) and SQL inspector ([`supabase/rls_verification.sql`](../supabase/rls_verification.sql)) are ready. **Live execution is pending creation of your Supabase project** (results are never fabricated).
+> **Status:** **VERIFIED LIVE** against `https://gxcfhxjqtrkjskgxiuey.supabase.co` on `2026-12-08T17:50:57Z`.
+> Full unmodified log: [`docs/evidence/rls-verification.txt`](./evidence/rls-verification.txt)
 
-### How to Execute and Capture Live Evidence
+### Verified Live Test Results (`npm run verify:rls`)
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** in Supabase Dashboard and run [`supabase/schema.sql`](../supabase/schema.sql) (or migrations `0001`, `0002`, and `0003` in order).
-3. Run [`supabase/rls_verification.sql`](../supabase/rls_verification.sql) in the SQL Editor and take a screenshot confirming `rls_enabled = true` on all 6 tables and `public = false` on the `avatars` bucket.
-4. Create two test users in **Authentication → Users** (e.g., `usera@pulsefit.test` and `userb@pulsefit.test`).
-5. Copy `.env.example` to `.env` and fill in your `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (public anon key only).
-6. Run the automated 2-user + anon RLS & Storage verification script in PowerShell and save the real log:
+| # | Security Assertion | Expected | Actual Live Result | Status |
+|---:|---|---|---|---|
+| 1 | User B INSERT own `workout_sessions` | Allowed | Created `id=9ba022ac-9317-41f9-a526-84f85972663b` | PASS |
+| 2 | User B INSERT own `weight_logs` | Allowed | Created `id=c8630b5b-02ee-466c-abf3-0414f380f16c` | PASS |
+| 3 | User B UPLOAD own `avatars/{userB}/rls-check.png` | Allowed | Upload succeeded | PASS |
+| 4 | ANON SELECT `workout_sessions` | Denied / 0 rows | Returned 0 rows | PASS |
+| 5 | ANON INSERT `weight_logs` | Denied | `new row violates row-level security policy for table "weight_logs"` | PASS |
+| 6 | ANON DOWNLOAD private avatar | Denied | `Object not found` | PASS |
+| 7 | User A INSERT own `workout_sessions` | Allowed | Created `id=2f77f334-c766-49f9-8443-bee802ba56e6` | PASS |
+| 8 | User A UPLOAD own `avatars/{userA}/rls-check.png` | Allowed | Upload succeeded | PASS |
+| 9 | User A SELECT User B `workout_sessions` | Denied / 0 rows | Returned 0 rows | PASS |
+| 10 | User A UPDATE User B `workout_sessions` | Denied / 0 rows | Affected 0 rows | PASS |
+| 11 | User A DELETE User B `workout_sessions` | Denied / 0 rows | Deleted 0 rows | PASS |
+| 12 | User A INSERT `weight_logs` impersonating User B | Denied | `new row violates row-level security policy for table "weight_logs"` | PASS |
+| 13 | User A DOWNLOAD User B avatar | Denied | `Object not found` | PASS |
+| 14 | User A UPLOAD into User B avatar folder | Denied | `new row violates row-level security policy` | PASS |
+
+### Re-running Locally
 
 ```powershell
 $env:TEST_USER_A_EMAIL = "usera@pulsefit.test"
-$env:TEST_USER_A_PASSWORD = "YourTestPasswordA!"
+$env:TEST_USER_A_PASSWORD = "<userA-password>"
 $env:TEST_USER_B_EMAIL = "userb@pulsefit.test"
-$env:TEST_USER_B_PASSWORD = "YourTestPasswordB!"
+$env:TEST_USER_B_PASSWORD = "<userB-password>"
 npm run verify:rls | Tee-Object -FilePath docs\evidence\rls-verification.txt
 ```
 
-The script verifies **12 security assertions** (Anon denied, User A allowed own DB rows & own storage folder, User A denied User B's rows across SELECT/UPDATE/DELETE/spoofed INSERT, and User A denied reading or writing User B's avatar folder) and cleans up all synthetic test records automatically.
+You can also inspect all table & storage policies directly in the Supabase SQL Editor via [`supabase/rls_verification.sql`](../supabase/rls_verification.sql).
