@@ -1,0 +1,70 @@
+PASS src/__tests__/utils/calculations.test.ts
+  Fitness Utilities & Calculations
+    calculateBMI
+      √ classifies underweight, normal, overweight, and obese accurately (17 ms)
+      √ returns Unknown for invalid zero or negative dimensions (2 ms)
+    calculate1RM
+      √ returns raw weight when reps <= 1 and Brzycki estimate otherwise (3 ms)
+    calculateStreak
+      √ returns 0 for empty sessions or stale sessions older than yesterday (4 ms)
+      √ counts consecutive workout days accurately (2 ms)
+    Formatters
+      √ formats durations including negative edge case and hours (1 ms)
+      √ formats weights and volume in both metric and imperial units (86 ms)
+    computeWeeklyActivityFromSessions
+      √ returns 7 days of zeroed activity when there are no sessions (2 ms)
+      √ aggregates duration and calories for multiple workouts on the same day (2 ms)
+
+PASS src/__tests__/services/supabaseRepositories.test.ts (6.642 s)
+  Supabase Mappers, Repositories & Storage Service
+    Database Mappers (snake_case <-> camelCase)
+      √ maps ProfileRow to UserProfile and ProfileUpdates back to snake_case (14 ms)
+      √ maps WorkoutSession domain draft to insert row including user_id (1 ms)
+    WorkoutRepository (CRUD + Error Handling)
+      √ fetches and maps sessions ordered by completed_at desc (2 ms)
+      √ throws descriptive error when Supabase returns RLS or network failure on fetch (15 ms)
+      √ creates a session and throws if Supabase rejects insert (2 ms)
+      √ deletes a session scoped by both id and user_id (1 ms)
+    FitnessRepository
+      √ creates a weight log and throws on error (1 ms)
+    AvatarService (Storage Security & Edge Cases)
+      √ rejects unsupported MIME types before calling storage upload (10 ms)
+      √ rejects files larger than 2 MB (1 ms)
+      √ uploads valid image to user-scoped path and returns signed URL (1 ms)
+
+PASS src/__tests__/components/ui.test.tsx (7.34 s)
+  UI Components
+    Button
+      √ renders title and fires onPress when enabled (1329 ms)
+      √ blocks press events when disabled (13 ms)
+      √ hides label and disables press when loading (137 ms)
+    Input
+      √ renders label, placeholder, and validation error message (99 ms)
+      √ invokes onChangeText and onRightIconPress (7 ms)
+    WorkoutCard
+      √ renders workout metadata and navigates to details on card press (13 ms)
+      √ starts active workout and navigates to /workout/active when Start is tapped (25 ms)
+
+PASS src/__tests__/navigation/rootLayoutGuard.test.tsx (7.812 s)
+  Navigation & Auth Guard (RootLayout)
+    √ shows session restoration loading state while auth is initializing (356 ms)
+    √ redirects unauthenticated users away from protected (tabs) routes to /(auth)/login (8 ms)
+    √ redirects authenticated users who have not completed onboarding to /onboarding (5 ms)
+    √ redirects fully onboarded authenticated users away from (auth) to /(tabs) (5 ms)
+
+PASS src/__tests__/forms/authForms.test.tsx (8.114 s)
+  Authentication Forms & Validation
+    LoginScreen
+      √ shows validation errors and blocks submit for invalid email and short password (1764 ms)
+      √ submits valid credentials and navigates to /(tabs) (51 ms)
+      √ renders inline error banner when login fails with server error (55 ms)
+      √ navigates to register and forgot-password screens (36 ms)
+    RegisterScreen
+      √ rejects mismatched passwords and short name (51 ms)
+      √ submits valid registration and routes to /onboarding (38 ms)
+
+Test Suites: 5 passed, 5 total
+Tests:       36 passed, 36 total
+Snapshots:   0 total
+Time:        10.503 s, estimated 21 s
+Ran all test suites.
