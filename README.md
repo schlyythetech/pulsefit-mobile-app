@@ -1,237 +1,209 @@
-# PulseFit - Premium Fitness & Workout Mobile Application
+# PulseFit — Full-Stack Fitness & Workout Mobile Application
 
-A modern, production-ready, dark-themed fitness mobile application built with **React Native**, **Expo SDK 58**, **TypeScript**, **Expo Router**, **Zustand**, and **Supabase**.
-
-Designed with a high-performance visual identity inspired by Nike Training Club and Hevy: deep stealth charcoal backgrounds, electric neon lime (`#CCFF00`) accents, tactile feedback, and interactive live workout set logging.
+PulseFit is a full-stack mobile fitness application built with **React Native**, **TypeScript (strict mode)**, **Expo SDK 58**, **Expo Router**, **Zustand**, and **Supabase** (PostgreSQL with Row Level Security, Authentication, and Private Storage).
 
 ---
 
-## 📱 Features
+## Tech Stack
 
-### 1. Home Dashboard
-- **Personalized Greeting**: Dynamic time-of-day greeting with current calendar date.
-- **Weekly Workout Streak**: 7-day visual consistency ring and motivational badges.
-- **Key Metrics Overview**: Real-time weekly calories burned, active workout minutes, and session count.
-- **Today's Focus Recommendation**: Handpicked daily workout with one-tap quick start.
-- **Active Workout Resumption Banner**: Appears automatically whenever a workout is in progress or paused.
-- **Recent Activity Feed**: Summary cards of recently completed sessions.
-
-### 2. Workout & Exercise Library
-- **Dual Hub**: Seamless toggle between **Workout Routines** and the comprehensive **Exercise Form Guide**.
-- **Instant Search & Filters**: Search by muscle group, exercise name, or equipment.
-- **Filter Chips**: All, Strength Training, Upper Body, Lower Body, Full Body, Core, and HIIT.
-- **Difficulty Tiers**: Beginner, Intermediate, and Advanced.
-- **Rich Exercise Details**: Primary/secondary muscles, required equipment, step-by-step instructions, and coach's pro tips.
-
-### 3. Active Workout Live Tracker
-- **Real-Time Duration**: Live timer updating each second with pause/resume controls.
-- **Set-by-Set Logging**: Interactive table for logging weights (kg/lbs) and reps.
-- **Smart Rest Timer**: Automatically triggers when a set is marked complete, featuring large countdown digits, +30s / -15s controls, pause, and skip.
-- **Workout Controls**: Previous/Next exercise pagination, custom set addition, and set deletion.
-- **Completion Flow**: Notes logging, total volume computation (kg lifted), calories calculation, and celebratory milestone summary.
-
-### 4. Progress & Analytics
-- **Aggregated Stats**: Lifetime workouts completed, total active hours, calories burned, and volume lifted.
-- **Activity Visualizer**: Weekly bar chart toggling between active workout minutes and calories.
-- **Body Weight Tracker**: Target weight comparison, BMI calculator with health classification, and interactive "Log Weight" dialog.
-- **Achievements & Milestones**: Unlocked badges and progress bars towards fitness goals.
-
-### 5. Workout History
-- Chronological timeline of all logged sessions.
-- Expandable set-by-set breakdown with weight, reps, and Personal Best (PB) indicators.
-
-### 6. User Profile & Settings
-- Editable fitness biometrics (Height, Weight, Target Weight, Goal).
-- Weekly workout days schedule selector (Mon - Sun).
-- Push notification toggle for daily 8:00 AM workout reminders.
-- Rest timer alert audio toggle.
-- Unit preference switch (Metric `kg/cm` vs Imperial `lbs/ft`).
-- Supabase cloud synchronization status indicator.
-
-### 7. Onboarding & Authentication
-- **Onboarding Flow**: 4-step wizard guiding goal selection, experience level, biometric baseline, and preferred training days.
-- **Auth System**: Login, Sign Up, and Password Reset powered by React Hook Form & Zod validation.
-- **Instant Demo Access**: Seamless one-tap guest login that works out of the box with zero external configuration required.
+| Layer | Technology |
+|---|---|
+| **Mobile Framework** | React Native `0.88.1` + Expo SDK `58` |
+| **Navigation** | Expo Router `~58.0.31` (file-based routing with auth guard) |
+| **Language** | TypeScript `~6.0.3` (`strict: true`, 0 `any` usages) |
+| **State Management** | Zustand `^5.1.0` with granular selectors |
+| **Forms & Validation** | React Hook Form + Zod (`@hookform/resolvers`) |
+| **Backend & Database** | Supabase (`@supabase/supabase-js`) — Auth, PostgreSQL + RLS, Private Storage |
+| **Local Cache & Media** | `@react-native-async-storage/async-storage`, `expo-image-picker`, `expo-notifications` |
+| **Testing** | Jest `~30.5.2` + `jest-expo` + React Native Testing Library `^14.1.1` |
+| **Build & Deployment** | Expo Application Services (EAS Build, EAS Submit, EAS Update) |
 
 ---
 
-## 🛠️ Technology Stack
+## Core Features
 
-- **Framework**: React Native with [Expo SDK 58](https://expo.dev)
-- **Routing**: [Expo Router v58](https://docs.expo.dev/router/introduction/) (File-based navigation)
-- **Language**: TypeScript (Strict mode enabled, 0 type errors)
-- **Icons**: [Lucide React Native](https://lucide.dev) & [react-native-svg](https://github.com/software-mansion/react-native-svg)
-- **State Management**: [Zustand](https://github.com/pmndrs/zustand)
-- **Form Handling & Validation**: [React Hook Form](https://react-hook-form.com) & [Zod](https://zod.dev)
-- **Local Persistence**: `@react-native-async-storage/async-storage`
-- **Notifications**: `expo-notifications`
-- **Backend & Database**: [Supabase](https://supabase.com) (PostgreSQL with Row Level Security)
+- **Authentication & Session Persistence:** Email/password Sign-Up, Sign-In, Password Reset, automatic session restoration (`onAuthStateChange`), route protection guard (`_layout.tsx`), and full local cache clearing on Sign-Out.
+- **4-Step Personalized Onboarding:** Goal selection, experience level, body biometrics, and weekly workout schedule synced to `public.profiles`.
+- **Workout Hub & Live Active Tracker:** Filterable routines and exercise form guides, real-time workout elapsed timer, set-by-set weight/rep logging, and an automatic Rest Timer modal with `+30s / -15s / Pause / Skip`.
+- **Full CRUD on Workout Sessions & Weight Logs:** Create, read (paginated), update workout notes, and delete workout sessions (`public.workout_sessions`) and body weight entries (`public.weight_logs`) with loading, empty, and error states.
+- **Private Avatar Uploads (Supabase Storage):** Select an image from the device gallery (`expo-image-picker`), enforce client & server MIME/size limits (JPEG/PNG/WebP, ≤2 MB), upload to private folder `avatars/{user_id}/`, and display via signed URLs.
+- **Analytics, Preferences & Theming:** Dynamic weekly activity chart computed from real sessions, BMI calculator, Metric (`kg/cm`) ↔ Imperial (`lbs`) unit conversion, and Dark / Light / System themes.
 
 ---
 
-## 🚀 Getting Started
+## Setup & Installation
 
-### Prerequisites
+### 1. Prerequisites
+- Node.js `v18+` (verified on `v22.16.0`) and `npm`
+- A free [Supabase](https://supabase.com) project
+- An [Expo](https://expo.dev) account (for EAS builds)
 
-- Node.js (v18 or higher recommended, tested on v22.16.0)
-- npm or yarn
-
-### Installation
-
+### 2. Clone & Install Dependencies
 ```bash
-# Clone the repository and navigate to the project directory
+git clone <your-github-repo-url>
 cd fitness-workout-app
-
-# Install dependencies (already completed if cloned locally)
-npm install --legacy-peer-deps
+npm install
 ```
 
-### Running the Application
+### 3. Configure Environment Variables
+Copy `.env.example` to `.env` (`.env` is gitignored — never commit real keys):
 
 ```bash
-# Start the Expo development server
+cp .env.example .env
+```
+
+| Variable | Required | Description |
+|---|:---:|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | Yes | Your Supabase project HTTPS URL (`https://<project-ref>.supabase.co`) |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Yes | Your Supabase **public anon key** only (never use the `service_role` key in the mobile app) |
+
+### 4. Apply Database Migrations & RLS Policies
+Open your **Supabase Dashboard → SQL Editor** and execute either:
+- The combined [`supabase/schema.sql`](./supabase/schema.sql), **or**
+- The individual migrations in order:
+  1. [`supabase/migrations/202612090001_initial_schema_and_rls.sql`](./supabase/migrations/202612090001_initial_schema_and_rls.sql)
+  2. [`supabase/migrations/202612090002_storage_avatars_bucket.sql`](./supabase/migrations/202612090002_storage_avatars_bucket.sql)
+  3. [`supabase/migrations/202612090003_performance_indexes.sql`](./supabase/migrations/202612090003_performance_indexes.sql)
+
+---
+
+## Run, Test & Build Commands
+
+```bash
+# Development server
 npx expo start
-
-# Run on Android emulator / connected device
 npx expo start --android
-
-# Run on iOS simulator (requires macOS)
 npx expo start --ios
 
-# Run in Web browser
-npx expo start --web
+# Static TypeScript check (strict mode)
+npm run typecheck
+
+# Run full Jest + React Native Testing Library suite
+npm test
+
+# Verify live multi-user RLS & Storage isolation (requires .env + 2 test users)
+npm run verify:rls
+
+# Production / Preview builds via EAS
+npx eas-cli@latest login
+npx eas-cli@latest init
+npx eas-cli@latest build --profile preview --platform android
+npx eas-cli@latest build --profile production --platform android
 ```
 
 ---
 
-## 📱 Testing on Physical Devices
+## Database Schema & ER Diagram
 
-### Android
-1. Install **Expo Go** from the Google Play Store on your Android device.
-2. Run `npx expo start` on your computer.
-3. Open the Expo Go app and scan the QR code displayed in the terminal.
+All 6 tables in `public` have Row Level Security (RLS) enabled, and `storage.buckets` (`avatars`) is private with folder-scoped policies (`(storage.foldername(name))[1] = auth.uid()::text`).
 
-### iOS
-1. Install **Expo Go** from the Apple App Store on your iPhone.
-2. Run `npx expo start` on your computer.
-3. Open the iOS Camera app and scan the QR code displayed in the terminal to launch the project inside Expo Go.
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| PROFILES : "1:1 (id)"
+    AUTH_USERS ||--o{ WORKOUT_SESSIONS : "owns (user_id)"
+    AUTH_USERS ||--o{ WEIGHT_LOGS : "owns (user_id)"
+    AUTH_USERS ||--o{ USER_ACHIEVEMENTS : "owns (user_id)"
+    AUTH_USERS ||--o| STORAGE_AVATARS : "private folder {uid}/"
 
----
+    AUTH_USERS {
+        uuid id PK
+        text email
+    }
 
-## 🗄️ Supabase Configuration (Optional)
+    PROFILES {
+        uuid id PK, FK
+        text email
+        text name
+        text avatar_url
+        text fitness_goal
+        text experience_level
+        numeric height_cm
+        numeric weight_kg
+        numeric target_weight_kg
+        text[] preferred_workout_days
+        text preferred_unit
+        boolean notifications_enabled
+        boolean rest_timer_sound
+        boolean onboarding_completed
+        timestamptz created_at
+        timestamptz updated_at
+    }
 
-The application features an **offline-first local persistence architecture** using AsyncStorage. It is 100% functional immediately without any external credentials.
+    WORKOUT_SESSIONS {
+        uuid id PK
+        uuid user_id FK
+        text workout_id
+        text workout_title
+        timestamptz started_at
+        timestamptz completed_at
+        int duration_seconds
+        int calories_burned
+        numeric total_volume_kg
+        jsonb exercises
+        text notes
+    }
 
-To connect your own remote Supabase database:
+    WEIGHT_LOGS {
+        uuid id PK
+        uuid user_id FK
+        date date
+        numeric weight_kg
+        text note
+    }
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Go to **SQL Editor** in the Supabase Dashboard and execute the SQL script located in:
-   ```
-   supabase/schema.sql
-   ```
-3. Copy your project credentials and add them to a `.env` file in the project root:
-   ```env
-   EXPO_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-   EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
-   ```
-4. Restart the Expo server (`npx expo start -c`). The application will automatically detect the credentials and sync profiles and workout sessions to your Supabase PostgreSQL database.
+    USER_ACHIEVEMENTS {
+        uuid id PK
+        uuid user_id FK
+        text achievement_id
+        timestamptz unlocked_at
+    }
 
----
+    EXERCISES {
+        text id PK
+        text name
+        text category
+        text target_muscle
+        text equipment
+        text difficulty
+    }
 
-## 📁 Project Structure
+    WORKOUT_PLANS {
+        text id PK
+        text title
+        text category
+        text difficulty
+        int duration_minutes
+    }
 
-```
-fitness-workout-app/
-├── app.json                  # Expo application configuration & plugins
-├── package.json              # Project dependencies and scripts
-├── tsconfig.json             # TypeScript configuration with @/* aliases
-├── supabase/
-│   └── schema.sql            # PostgreSQL schema, RLS policies & triggers
-├── src/
-│   ├── app/                  # Expo Router file-based screens
-│   │   ├── _layout.tsx       # Root layout, theme provider & global Rest Timer
-│   │   ├── (tabs)/           # 5-tab bottom navigation
-│   │   │   ├── _layout.tsx   # Custom dark bottom tab bar
-│   │   │   ├── index.tsx     # Home Dashboard
-│   │   │   ├── workouts.tsx  # Workouts & Exercise Library
-│   │   │   ├── progress.tsx  # Progress Analytics & Body Weight
-│   │   │   ├── history.tsx   # Workout History & Completed Sets
-│   │   │   └── profile.tsx   # User Profile, Schedule & Settings
-│   │   ├── (auth)/           # Authentication screens
-│   │   │   ├── _layout.tsx   # Auth stack
-│   │   │   ├── login.tsx     # Login screen with Demo mode
-│   │   │   ├── register.tsx  # Registration with Zod validation
-│   │   │   └── forgot-password.tsx
-│   │   ├── onboarding/       # Interactive 4-step onboarding
-│   │   │   └── index.tsx
-│   │   ├── workout/
-│   │   │   ├── [id].tsx      # Workout details & routine preview
-│   │   │   └── active.tsx    # Live workout tracker & set logger
-│   │   └── exercise/
-│   │       └── [id].tsx      # Exercise anatomy & step-by-step guide
-│   ├── components/
-│   │   ├── ui/               # Reusable atomic design components
-│   │   │   ├── Badge.tsx
-│   │   │   ├── Button.tsx
-│   │   │   ├── Card.tsx
-│   │   │   ├── Header.tsx
-│   │   │   ├── Input.tsx
-│   │   │   ├── ProgressBar.tsx
-│   │   │   ├── RestTimerModal.tsx
-│   │   │   └── StatCard.tsx
-│   │   ├── dashboard/        # Dashboard widgets
-│   │   │   ├── DailyRecommendationCard.tsx
-│   │   │   └── WeeklyStreakCard.tsx
-│   │   ├── exercises/        # Exercise cards
-│   │   │   └── ExerciseCard.tsx
-│   │   ├── progress/         # Chart visualizers
-│   │   │   └── ActivityChart.tsx
-│   │   └── workouts/         # Workout cards
-│   │       └── WorkoutCard.tsx
-│   ├── constants/
-│   │   └── theme.ts          # Color palette, spacing, and typography
-│   ├── services/
-│   │   ├── mockData.ts       # Realistic exercises, workouts & history
-│   │   ├── notifications.ts  # Expo notification scheduler
-│   │   ├── storage.ts        # AsyncStorage persistence layer
-│   │   └── supabase.ts       # Supabase client setup
-│   ├── store/
-│   │   ├── authStore.ts      # Authentication & user profile state
-│   │   ├── fitnessStore.ts   # Weight history, weekly activities & achievements
-│   │   └── workoutStore.ts   # Active workout tracker & rest timer
-│   ├── types/
-│   │   └── index.ts          # TypeScript domain models
-│   └── utils/
-│       ├── calculations.ts   # BMI, 1RM, and streak calculations
-│       └── formatters.ts     # Dates, durations, and volume formatters
+    STORAGE_AVATARS {
+        text bucket_id "avatars (private)"
+        text name "{user_id}/avatar.{ext}"
+    }
 ```
 
 ---
 
-## 🚢 Production Builds (EAS Build)
+## Engineering Records & Assessment Documentation
 
-To generate standalone production `.apk`/`.aab` (Android) or `.ipa` (iOS) binaries:
-
-```bash
-# Install EAS CLI
-npm install -g eas-cli
-
-# Log in to Expo
-eas login
-
-# Configure EAS build
-eas build:configure
-
-# Build for Android
-eas build --platform android --profile production
-
-# Build for iOS
-eas build --platform ios --profile production
-```
+- **Testing Plan & Device Checklist:** [`docs/TEST_PLAN.md`](./docs/TEST_PLAN.md)
+- **Automated Test Execution Output:** [`docs/evidence/test-results.txt`](./docs/evidence/test-results.txt)
+- **Debugging & Defect Resolution Log:** [`docs/DEBUG_LOG.md`](./docs/DEBUG_LOG.md)
+- **Security & RLS Verification:** [`docs/SECURITY_VERIFICATION.md`](./docs/SECURITY_VERIFICATION.md) & [`docs/evidence/secret-scan.txt`](./docs/evidence/secret-scan.txt)
+- **Performance Profiling (Before/After):** [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md) ([before](./docs/evidence/perf-before.txt) / [after](./docs/evidence/perf-after.txt))
+- **EAS Production Config & Deployment:** [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md)
+- **Capstone Demo Walkthrough Script:** [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md)
 
 ---
 
-## 📄 License
+## Known Issues & Limitations
+
+1. **Offline Write Queue:** Read data falls back to AsyncStorage cache when offline, but writes (`finishWorkout`, `logWeight`) require network connectivity when Supabase is configured; an offline sync queue is planned for v1.1.
+2. **Exercise & Routine Catalog:** Built-in routines and exercise form guides ship locally in the bundle for instant zero-latency access; migrating catalog reads to seeded `public.exercises` / `public.workout_plans` rows with stale-while-revalidate caching is a planned enhancement.
+3. **Session Token Storage Size:** Supabase Auth persists sessions in AsyncStorage because full JWT payloads can exceed `expo-secure-store`'s 2,048-byte limit on Android without a custom AES-chunked adapter.
+4. **Live Supabase & EAS Build Execution:** Creating the remote Supabase instance, executing `npm run verify:rls`, and building/installing the preview APK via `eas build` require the developer's personal Supabase and Expo credentials (see [`docs/SECURITY_VERIFICATION.md`](./docs/SECURITY_VERIFICATION.md) and [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md)).
+
+---
+
+## License
 
 MIT
-
