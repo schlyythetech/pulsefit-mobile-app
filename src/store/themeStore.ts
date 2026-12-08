@@ -31,6 +31,7 @@ const getInitialSystemScheme = (): 'light' | 'dark' => {
 const initialSystem = getInitialSystemScheme();
 const defaultPref: ThemePreference = 'dark';
 const initialIsDark = computeIsDark(defaultPref, initialSystem);
+let appearanceListenerSubscription: { remove: () => void } | null = null;
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
   themePreference: defaultPref,
@@ -57,11 +58,13 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         isInitialized: true,
       });
 
-      // Register system appearance listener
-      Appearance.addChangeListener(({ colorScheme }) => {
-        const newSystem = colorScheme === 'light' ? 'light' : 'dark';
-        get().updateSystemColorScheme(newSystem);
-      });
+      // Register system appearance listener once to prevent duplicate listener leaks
+      if (!appearanceListenerSubscription) {
+        appearanceListenerSubscription = Appearance.addChangeListener(({ colorScheme }) => {
+          const newSystem = colorScheme === 'light' ? 'light' : 'dark';
+          get().updateSystemColorScheme(newSystem);
+        });
+      }
     } catch (e) {
       console.warn('[ThemeStore] Failed to load theme preference:', e);
       set({ isInitialized: true });

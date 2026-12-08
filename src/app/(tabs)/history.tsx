@@ -33,12 +33,13 @@ import { useFitnessStore } from '@/store/fitnessStore';
 import { useTheme } from '@/store/themeStore';
 import { useWorkoutStore } from '@/store/workoutStore';
 import { WorkoutSession } from '@/types';
-import { formatDate, formatDuration, formatVolume } from '@/utils/formatters';
+import { formatDate, formatDuration, formatVolume, formatWeight } from '@/utils/formatters';
 
 export default function HistoryScreen() {
   const { colors } = useTheme();
   const user = useAuthStore((s) => s.user);
   const isGuestMode = useAuthStore((s) => s.isGuestMode);
+  const preferredUnit = user?.preferredUnit ?? 'metric';
   const {
     sessions,
     isLoading,
@@ -175,7 +176,7 @@ export default function HistoryScreen() {
             <View style={styles.metricItem}>
               <Dumbbell size={14} color={colors.cyan} />
               <Text style={[styles.metricText, { color: colors.textSecondary }]}>
-                {formatVolume(item.totalVolumeKg)}
+                {formatVolume(item.totalVolumeKg, preferredUnit)}
               </Text>
             </View>
           )}
@@ -209,7 +210,7 @@ export default function HistoryScreen() {
                         Set {s.setNumber}
                       </Text>
                       <Text style={[styles.setDetails, { color: colors.text }]}>
-                        {s.weightKg > 0 ? `${s.weightKg} kg × ` : ''}
+                        {s.weightKg > 0 ? `${formatWeight(s.weightKg, preferredUnit)} × ` : ''}
                         {s.reps} reps
                       </Text>
                       {s.isPersonalRecord && (
