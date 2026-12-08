@@ -73,9 +73,11 @@ npx eas-cli@latest build --profile preview --platform android
 
 ---
 
-## 5. Build Evidence Record (Fill In After Running EAS Build)
+## 5. Build Evidence Record
 
-- **EAS Build Profile:** `preview` (Android `.apk`)
-- **EAS Build ID / Link:** `_________________________` *(paste URL from `eas build` output)*
-- **Verified on Physical Device:** `_________________________` *(Android model & OS version)*
+- **EAS Project:** `@pinkish123/fitness-workout-app` (`9d2af728-60a7-4b3c-89ed-00d3a12533f3`)
+- **EAS Build Profile:** `preview` (Android `.apk`, env vars loaded from EAS `preview` environment: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`)
+- **EAS Build ID:** `b03c59a0-9b1d-477e-887a-eb998eee3399`
+- **EAS Build Link:** https://expo.dev/accounts/pinkish123/projects/fitness-workout-app/builds/b03c59a0-9b1d-477e-887a-eb998eee3399
+- **Verified on Physical Device:** `_________________________` *(fill in Android model & OS version after installing the APK)*
 - **Screenshot / Recording Location:** `docs/evidence/` *(attach build dashboard screenshot + phone screenshot)*
