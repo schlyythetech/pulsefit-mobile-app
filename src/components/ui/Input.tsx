@@ -31,6 +31,8 @@ export const Input: React.FC<InputProps> = ({
   onRightIconPress,
   containerStyle,
   inputStyle,
+  onFocus,
+  onBlur,
   ...rest
 }) => {
   const { colors } = useTheme();
@@ -40,6 +42,7 @@ export const Input: React.FC<InputProps> = ({
     <View style={[styles.wrapper, containerStyle]}>
       {label && <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>}
       <View
+        testID={rest.testID ? `${rest.testID}-container` : undefined}
         style={[
           styles.inputContainer,
           {
@@ -56,10 +59,16 @@ export const Input: React.FC<InputProps> = ({
         <TextInput
           placeholderTextColor={colors.textMuted}
           style={[styles.input, { color: colors.text }, inputStyle]}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
           selectionColor={colors.primary}
           {...rest}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
         />
         {rightIcon && (
           <TouchableOpacity
