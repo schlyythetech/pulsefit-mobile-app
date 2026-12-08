@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { BorderRadius, Spacing, Typography } from '@/constants/theme';
+import { getErrorMessage } from '@/services/mappers';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { useTheme } from '@/store/themeStore';
 
@@ -34,11 +35,14 @@ export default function ForgotPasswordScreen() {
     setLoading(true);
     try {
       if (isSupabaseConfigured()) {
-        await supabase.auth.resetPasswordForEmail(email);
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
+        if (error) {
+          throw error;
+        }
       }
       setSent(true);
-    } catch (e: any) {
-      Alert.alert('Error', e.message || 'Could not send reset link.');
+    } catch (e: unknown) {
+      Alert.alert('Error', getErrorMessage(e, 'Could not send reset link.'));
     } finally {
       setLoading(false);
     }
