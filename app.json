@@ -12,12 +12,17 @@
       "resizeMode": "contain",
       "backgroundColor": "#0A0A0C"
     },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pulsefit.app"
+      "bundleIdentifier": "com.pulsefit.app",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.pulsefit.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0A0A0C",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,7 +38,20 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#CCFF00"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PulseFit needs photo library access to upload your profile avatar."
+        }
+      ]
     ]
   }
 }
