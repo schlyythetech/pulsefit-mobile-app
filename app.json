@@ -29,7 +29,10 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -52,6 +55,17 @@
           "photosPermission": "PulseFit needs photo library access to upload your profile avatar."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9d2af728-60a7-4b3c-89ed-00d3a12533f3"
+      }
+    },
+    "owner": "pinkish123"
   }
 }
