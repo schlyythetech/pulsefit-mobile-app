@@ -52,9 +52,9 @@ PulseFit uses a layered testing strategy to validate critical user journeys, dat
 
 > Complete this checklist on your Android physical phone using the EAS `preview` APK connected to your live Supabase project. Mark `[x]` and record actual observations/screenshots.
 
-- [ ] **MD-01 — Cold Start & Auth Guard:** Fresh install opens on Login screen (not Home).
-- [ ] **MD-02 — Account Sign-Up & Onboarding:** Register new user → completes 4-step onboarding → lands on Home Dashboard; row exists in Supabase `profiles` table.
-- [ ] **MD-03 — Session Persistence:** Force-close app and reopen → user stays signed in automatically without re-entering password.
+- [x] **MD-01 — Cold Start & Auth Guard:** Fresh install opens on Login screen (not Home). *(Verified on physical Android device via EAS Preview Build #1/#2)*
+- [x] **MD-02 — Account Sign-Up & Onboarding:** Register/sign in user (`usera@pulsefit.test`) → completes 4-step onboarding (`Denver`, `170 cm`, `60.0 kg`, `Weight Loss`, `Fri/Sat/Sun`) → lands on Home Dashboard; row persisted in Supabase `profiles` table.
+- [x] **MD-03 — Session Persistence:** Force-close app and reopen (and upgrade from Build #1 to Build #2) → user stays signed in automatically as `Denver` without re-entering password.
 - [ ] **MD-04 — Full Workout CRUD:** Start a workout → log sets → trigger Rest Timer → Finish & Save → appears in History → edit workout notes → delete session → verify changes in Supabase `workout_sessions` table.
 - [ ] **MD-05 — Weight Tracking CRUD:** Log a new body weight entry in Progress tab → verify BMI updates → delete weight entry → verify in Supabase `weight_logs` table.
 - [ ] **MD-06 — Profile Avatar Storage Upload:** Tap avatar in Profile tab → pick image from Android gallery → verify upload completes → confirm object exists at `avatars/{user_id}/avatar.*` in Supabase Storage.

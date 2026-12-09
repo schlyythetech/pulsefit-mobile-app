@@ -85,5 +85,7 @@ npx eas-cli@latest build --profile preview --platform android
   - Build ID: `1ecd57e0-12d9-4cb3-bff7-4d8dc74386c7` (`Succeeded`, Commit `9af17e3`, Fingerprint `9aefd88c`, Finished Dec 9, 2026 9:55 AM)
   - Dashboard: https://expo.dev/accounts/pinkish123/projects/fitness-workout-app/builds/1ecd57e0-12d9-4cb3-bff7-4d8dc74386c7
   - Direct APK Download: https://expo.dev/artifacts/eas/2-eSutbldmvbgZA7IrzGzo24cNczts9Dhrypk3qW5w8.apk
-- **Verified on Physical Device:** `_________________________` *(fill in Android model & OS version after verifying Build #2)*
-- **Device Screenshot Location:** `docs/evidence/` *(see `device-home-before-fix.jpg` / `device-profile-before-fix.jpg`; attach after-fix screenshot)*
+- **Verified on Physical Device:** Physical Android device running EAS Preview Build #2 (`1ecd57e0`) — verified live Supabase sign-in, onboarding, Home, Profile, and fixed bottom tab bar above Android 3-button navigation.
+- **Device Screenshots:**
+  - Before `DEF-07` fix: [`device-home-before-fix.jpg`](./evidence/device-home-before-fix.jpg), [`device-profile-before-fix.jpg`](./evidence/device-profile-before-fix.jpg)
+  - After `DEF-07` fix: [`device-home-after-fix.jpg`](./evidence/device-home-after-fix.jpg), [`device-profile-after-fix.jpg`](./evidence/device-profile-after-fix.jpg)
