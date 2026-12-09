@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ChevronRight,
   Clock,
@@ -25,6 +25,7 @@ import { useWorkoutStore } from '@/store/workoutStore';
 
 export default function WorkoutDetailsScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getWorkoutById, startWorkout } = useWorkoutStore();
 
@@ -181,6 +182,7 @@ export default function WorkoutDetailsScreen() {
           {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
+            paddingBottom: Spacing.lg + insets.bottom,
           },
         ]}
       >

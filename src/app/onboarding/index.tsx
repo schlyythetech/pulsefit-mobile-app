@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Activity,
   ArrowRight,
@@ -84,6 +84,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export default function OnboardingScreen() {
   const { completeOnboarding } = useAuthStore();
   const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
 
   // Form State
@@ -350,6 +351,7 @@ export default function OnboardingScreen() {
           {
             backgroundColor: isDark ? '#121219' : colors.surface,
             borderTopColor: colors.border,
+            paddingBottom: Spacing.lg + insets.bottom,
           },
         ]}
       >

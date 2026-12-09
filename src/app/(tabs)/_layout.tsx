@@ -1,12 +1,15 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Clock, Dumbbell, Home, TrendingUp, User } from 'lucide-react-native';
 import { Typography } from '@/constants/theme';
 import { useTheme } from '@/store/themeStore';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 8);
 
   return (
     <Tabs
@@ -19,6 +22,8 @@ export default function TabsLayout() {
           {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
+            height: 60 + bottomPadding,
+            paddingBottom: bottomPadding,
           },
         ],
         tabBarLabelStyle: styles.tabBarLabel,
@@ -66,9 +71,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     borderTopWidth: 1,
-    height: Platform.OS === 'ios' ? 88 : 64,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 8,
   },
   tabBarLabel: {
     fontSize: Typography.sizes.tiny,

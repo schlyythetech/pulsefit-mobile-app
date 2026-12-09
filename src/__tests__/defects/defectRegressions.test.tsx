@@ -1,6 +1,9 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Tabs } from 'expo-router';
 import { Appearance, StyleSheet } from 'react-native';
+import * as SafeAreaContext from 'react-native-safe-area-context';
+import TabsLayout from '@/app/(tabs)/_layout';
 import ProgressScreen from '@/app/(tabs)/progress';
 import { Input } from '@/components/ui/Input';
 import { DarkColors } from '@/constants/theme';
@@ -77,5 +80,24 @@ describe('Defect Regression Suite', () => {
 
     expect(addListenerSpy.mock.calls.length).toBeLessThanOrEqual(1);
     addListenerSpy.mockRestore();
+  });
+
+  it('DEF-07: TabsLayout applies bottom safe-area inset so Android 3-button nav bar does not overlap tabs', async () => {
+    const useInsetsMock = SafeAreaContext.useSafeAreaInsets as jest.Mock;
+    useInsetsMock.mockReturnValueOnce({
+      top: 24,
+      right: 0,
+      bottom: 48,
+      left: 0,
+    });
+
+    await render(<TabsLayout />);
+
+    const tabsMock = Tabs as unknown as jest.Mock;
+    const lastProps = tabsMock.mock.calls[tabsMock.mock.calls.length - 1]?.[0];
+    const flattenedTabBar = StyleSheet.flatten(lastProps?.screenOptions?.tabBarStyle);
+
+    expect(flattenedTabBar.paddingBottom).toBe(48);
+    expect(flattenedTabBar.height).toBe(108);
   });
 });
