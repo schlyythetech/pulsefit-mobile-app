@@ -1,74 +1,49 @@
 PASS src/__tests__/services/supabaseRepositories.test.ts
   Supabase Mappers, Repositories & Storage Service
     Database Mappers (snake_case <-> camelCase)
-      √ maps ProfileRow to UserProfile and ProfileUpdates back to snake_case (15 ms)
-      √ maps WorkoutSession domain draft to insert row including user_id (11 ms)
+      √ maps ProfileRow to UserProfile and ProfileUpdates back to snake_case (12 ms)
+      √ maps WorkoutSession domain draft to insert row including user_id (2 ms)
     WorkoutRepository (CRUD + Error Handling)
-      √ fetches and maps sessions ordered by completed_at desc (9 ms)
-      √ throws descriptive error when Supabase returns RLS or network failure on fetch (15 ms)
+      √ fetches and maps sessions ordered by completed_at desc (5 ms)
+      √ throws descriptive error when Supabase returns RLS or network failure on fetch (8 ms)
       √ creates a session and throws if Supabase rejects insert (3 ms)
       √ deletes a session scoped by both id and user_id (2 ms)
     FitnessRepository
       √ creates a weight log and throws on error (2 ms)
     AvatarService (Storage Security & Edge Cases)
-      √ rejects unsupported MIME types before calling storage upload (9 ms)
-      √ rejects files larger than 2 MB (3 ms)
-      √ uploads valid image to user-scoped path and returns signed URL (4 ms)
+      √ rejects unsupported MIME types before calling storage upload (11 ms)
+      √ rejects files larger than 2 MB (2 ms)
+      √ uploads valid image to user-scoped path and returns signed URL (3 ms)
 
-PASS src/__tests__/utils/calculations.test.ts (5.212 s)
+PASS src/__tests__/utils/calculations.test.ts
   Fitness Utilities & Calculations
     calculateBMI
-      √ classifies underweight, normal, overweight, and obese accurately (11 ms)
-      √ returns Unknown for invalid zero or negative dimensions (3 ms)
+      √ classifies underweight, normal, overweight, and obese accurately (9 ms)
+      √ returns Unknown for invalid zero or negative dimensions (2 ms)
     calculate1RM
-      √ returns raw weight when reps <= 1 and Brzycki estimate otherwise (2 ms)
+      √ returns raw weight when reps <= 1 and Brzycki estimate otherwise (1 ms)
     calculateStreak
-      √ returns 0 for empty sessions or stale sessions older than yesterday (2 ms)
-      √ counts consecutive workout days accurately (2 ms)
+      √ returns 0 for empty sessions or stale sessions older than yesterday (3 ms)
+      √ counts consecutive workout days accurately (1 ms)
     Formatters
       √ formats durations including negative edge case and hours (1 ms)
-      √ formats weights and volume in both metric and imperial units (86 ms)
+      √ formats weights and volume in both metric and imperial units (65 ms)
     computeWeeklyActivityFromSessions
       √ returns 7 days of zeroed activity when there are no sessions (1 ms)
-      √ aggregates duration and calories for multiple workouts on the same day (2 ms)
+      √ aggregates duration and calories for multiple workouts on the same day (5 ms)
 
-PASS src/__tests__/components/ui.test.tsx (7.283 s)
+PASS src/__tests__/components/ui.test.tsx
   UI Components
     Button
-      √ renders title and fires onPress when enabled (838 ms)
-      √ blocks press events when disabled (10 ms)
-      √ hides label and disables press when loading (59 ms)
+      √ renders title and fires onPress when enabled (545 ms)
+      √ blocks press events when disabled (8 ms)
+      √ hides label and disables press when loading (56 ms)
     Input
-      √ renders label, placeholder, and validation error message (70 ms)
-      √ invokes onChangeText and onRightIconPress (20 ms)
+      √ renders label, placeholder, and validation error message (41 ms)
+      √ invokes onChangeText and onRightIconPress (8 ms)
     WorkoutCard
-      √ renders workout metadata and navigates to details on card press (26 ms)
-      √ starts active workout and navigates to /workout/active when Start is tapped (22 ms)
-
-PASS src/__tests__/navigation/rootLayoutGuard.test.tsx (7.347 s)
-  Navigation & Auth Guard (RootLayout)
-    √ shows session restoration loading state while auth is initializing (303 ms)
-    √ redirects unauthenticated users away from protected (tabs) routes to /(auth)/login (22 ms)
-    √ redirects authenticated users who have not completed onboarding to /onboarding (7 ms)
-    √ redirects fully onboarded authenticated users away from (auth) to /(tabs) (15 ms)
-
-PASS src/__tests__/forms/authForms.test.tsx (8.872 s)
-  Authentication Forms & Validation
-    LoginScreen
-      √ shows validation errors and blocks submit for invalid email and short password (1822 ms)
-      √ submits valid credentials and navigates to /(tabs) (115 ms)
-      √ renders inline error banner when login fails with server error (121 ms)
-      √ navigates to register and forgot-password screens (38 ms)
-    RegisterScreen
-      √ rejects mismatched passwords and short name (75 ms)
-      √ submits valid registration and routes to /onboarding (68 ms)
-
-PASS src/__tests__/defects/defectRegressions.test.tsx (9.054 s)
-  Defect Regression Suite
-    √ DEF-03: classifies BMI 29.9 as Overweight rather than falling through to Normal (10 ms)
-    √ DEF-04: Input preserves internal focus border reset when external onBlur is supplied (495 ms)
-    √ DEF-05: ProgressScreen renders weight in lbs when preferredUnit is imperial (1920 ms)
-    √ DEF-06: themeStore registers Appearance listener at most once across repeated initializations (4 ms)
+      √ renders workout metadata and navigates to details on card press (29 ms)
+      √ starts active workout and navigates to /workout/active when Start is tapped (20 ms)
 
   console.log
     [PERF-RENDER] WorkoutsScreen extra renders during 10 ticks: 0
@@ -85,19 +60,45 @@ PASS src/__tests__/defects/defectRegressions.test.tsx (9.054 s)
 
       at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:97:13)
 
+PASS src/__tests__/navigation/rootLayoutGuard.test.tsx (5.15 s)
+  Navigation & Auth Guard (RootLayout)
+    √ shows session restoration loading state while auth is initializing (235 ms)
+    √ redirects unauthenticated users away from protected (tabs) routes to /(auth)/login (10 ms)
+    √ redirects authenticated users who have not completed onboarding to /onboarding (5 ms)
+    √ redirects fully onboarded authenticated users away from (auth) to /(tabs) (7 ms)
+
   console.log
-    [PERF-ALGO] computeWeeklyActivityFromSessions (5000 sessions x 20 runs): 69 ms
+    [PERF-ALGO] computeWeeklyActivityFromSessions (5000 sessions x 20 runs): 55 ms
 
       at Object.log (src/__tests__/perf/performanceBenchmark.test.tsx:125:13)
 
-PASS src/__tests__/perf/performanceBenchmark.test.tsx (9.508 s)
+PASS src/__tests__/perf/performanceBenchmark.test.tsx (5.166 s)
   Performance Profiling & Benchmarks
-    √ measures WorkoutsScreen and WorkoutCard re-renders during 10 timer ticks (3308 ms)
+    √ measures WorkoutsScreen and WorkoutCard re-renders during 10 timer ticks (1111 ms)
     √ inspects WorkoutRepository query projection and pagination behavior (6 ms)
-    √ benchmarks computeWeeklyActivityFromSessions across 5,000 sessions (95 ms)
+    √ benchmarks computeWeeklyActivityFromSessions across 5,000 sessions (77 ms)
+
+PASS src/__tests__/defects/defectRegressions.test.tsx (5.436 s)
+  Defect Regression Suite
+    √ DEF-03: classifies BMI 29.9 as Overweight rather than falling through to Normal (9 ms)
+    √ DEF-04: Input preserves internal focus border reset when external onBlur is supplied (332 ms)
+    √ DEF-05: ProgressScreen renders weight in lbs when preferredUnit is imperial (850 ms)
+    √ DEF-06: themeStore registers Appearance listener at most once across repeated initializations (2 ms)
+    √ DEF-07: TabsLayout applies bottom safe-area inset so Android 3-button nav bar does not overlap tabs (4 ms)
+
+PASS src/__tests__/forms/authForms.test.tsx (5.446 s)
+  Authentication Forms & Validation
+    LoginScreen
+      √ shows validation errors and blocks submit for invalid email and short password (866 ms)
+      √ submits valid credentials and navigates to /(tabs) (31 ms)
+      √ renders inline error banner when login fails with server error (38 ms)
+      √ navigates to register and forgot-password screens (16 ms)
+    RegisterScreen
+      √ rejects mismatched passwords and short name (32 ms)
+      √ submits valid registration and routes to /onboarding (37 ms)
 
 Test Suites: 7 passed, 7 total
-Tests:       43 passed, 43 total
+Tests:       44 passed, 44 total
 Snapshots:   0 total
-Time:        11.474 s, estimated 17 s
+Time:        6.682 s, estimated 12 s
 Ran all test suites.

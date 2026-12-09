@@ -32,7 +32,7 @@ jest.mock('expo-router', () => ({
     { Screen: () => null }
   ),
   Tabs: Object.assign(
-    ({ children }: { children?: React.ReactNode }) => children ?? null,
+    jest.fn(({ children }: { children?: React.ReactNode }) => children ?? null),
     { Screen: () => null }
   ),
 }));
@@ -61,6 +61,6 @@ jest.mock('react-native-safe-area-context', () => {
       React.createElement(View, null, children),
     SafeAreaView: ({ children, ...props }: { children?: React.ReactNode }) =>
       React.createElement(View, props, children),
-    useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+    useSafeAreaInsets: jest.fn(() => ({ top: 0, right: 0, bottom: 0, left: 0 })),
   };
 });

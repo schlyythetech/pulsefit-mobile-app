@@ -138,7 +138,7 @@ export default function ActiveWorkoutScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       {/* Top Header Bar */}
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <TouchableOpacity
