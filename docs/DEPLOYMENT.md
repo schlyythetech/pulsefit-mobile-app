@@ -78,6 +78,8 @@ npx eas-cli@latest build --profile preview --platform android
 - **EAS Project:** `@pinkish123/fitness-workout-app` (`9d2af728-60a7-4b3c-89ed-00d3a12533f3`)
 - **EAS Build Profile:** `preview` (Android `.apk`, env vars loaded from EAS `preview` environment: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`)
 - **EAS Build ID:** `b03c59a0-9b1d-477e-887a-eb998eee3399`
+- **Status:** **Succeeded** (Version `1.0.0 (1)`, Fingerprint `2920feb`, Commit `d68a29e`, Build time `20m 51s`, Dec 9, 2026)
 - **EAS Build Link:** https://expo.dev/accounts/pinkish123/projects/fitness-workout-app/builds/b03c59a0-9b1d-477e-887a-eb998eee3399
+- **Build Dashboard Screenshot:** [`docs/evidence/eas-build-succeeded.png`](./evidence/eas-build-succeeded.png)
 - **Verified on Physical Device:** `_________________________` *(fill in Android model & OS version after installing the APK)*
-- **Screenshot / Recording Location:** `docs/evidence/` *(attach build dashboard screenshot + phone screenshot)*
+- **Device Screenshot Location:** `docs/evidence/` *(attach phone screenshot of running app)*

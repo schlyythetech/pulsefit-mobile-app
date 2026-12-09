@@ -1,6 +1,6 @@
 # PulseFit — Debugging & Problem Resolution Log
 
-This record documents **6 real defects** discovered in the PulseFit codebase across **5 distinct categories** (**Database**, **Authentication/Security**, **Functional**, **UI**, and **Performance**). Every entry includes the observed symptom, root cause, diagnostic tool/technique, fix with exact Git commit hash, and automated verification.
+This record documents **7 real defects** discovered in the PulseFit codebase (including **DEF-07**, caught during live physical-device testing on Android) across **5 distinct categories** (**Database**, **Authentication/Security**, **Functional**, **UI**, and **Performance**). Every entry includes the observed symptom, root cause, diagnostic tool/technique, fix with exact Git commit hash, and automated verification.
 
 ---
 
@@ -14,6 +14,7 @@ This record documents **6 real defects** discovered in the PulseFit codebase acr
 | **DEF-04** | UI / Forms | `Input` `onBlur` prop override kept focus border stuck | `ee4971f` | Verified |
 | **DEF-05** | Functional / UI | Metric/Imperial `preferredUnit` ignored across screens | `cb0714e` | Verified |
 | **DEF-06** | Performance / Memory | Duplicate `Appearance.addChangeListener` subscription leak | `cb2629a` | Verified |
+| **DEF-07** | UI / Device Layout | Android edge-to-edge 3-button nav bar overlapped bottom tabs | `623250f` | Verified |
 
 ---
 
@@ -89,3 +90,15 @@ This record documents **6 real defects** discovered in the PulseFit codebase acr
 - **Tool / Technique Used:** Static review of side effects in Zustand stores and Jest `jest.spyOn(Appearance, 'addChangeListener')`.
 - **Fix (Commit `cb2629a`):** Stored a module-scoped `appearanceListenerSubscription` handle and guarded registration with `if (!appearanceListenerSubscription)`.
 - **Verification:** Added regression test `DEF-06` in `src/__tests__/defects/defectRegressions.test.tsx` confirming `Appearance.addChangeListener` is invoked at most once across repeated `initializeTheme()` calls — PASS (`docs/evidence/test-results.txt`).
+
+---
+
+### DEF-07 — Android Edge-to-Edge 3-Button System Navigation Bar Overlapping Bottom Tab Bar
+- **Category:** UI / Physical Device Layout
+- **Symptom:** On a physical Android device running the EAS Preview APK (`b03c59a0`), the Android 3-button system navigation bar (`Recents`, `Home`, `Back`) rendered directly on top of the `Workouts`, `Progress`, and `History` bottom tabs, blocking user taps (see [`docs/evidence/device-home-before-fix.jpg`](./evidence/device-home-before-fix.jpg) and [`docs/evidence/device-profile-before-fix.jpg`](./evidence/device-profile-before-fix.jpg)).
+- **Root Cause:** Expo SDK 58 / Android 15 enables edge-to-edge display by default, meaning app content extends behind the system navigation bar unless safe-area insets are applied. `src/app/(tabs)/_layout.tsx` hardcoded `height: Platform.OS === 'ios' ? 88 : 64` and `paddingBottom: Platform.OS === 'ios' ? 28 : 8` without reading `useSafeAreaInsets().bottom`. Floating bottom CTA bars in `src/app/workout/[id].tsx` and `src/app/onboarding/index.tsx` had the same omission.
+- **Tool / Technique Used:** Physical Android device testing of the EAS Preview APK (`b03c59a0`), device screenshot inspection, and `react-native-safe-area-context` layout audit.
+- **Fix (Commit `623250f`):**
+  - Updated `src/app/(tabs)/_layout.tsx` to read `useSafeAreaInsets().bottom`, computing `bottomPadding = Math.max(insets.bottom, 8)` and applying `height: 60 + bottomPadding` and `paddingBottom: bottomPadding`.
+  - Applied `insets.bottom` padding to the fixed bottom bars in `src/app/workout/[id].tsx` and `src/app/onboarding/index.tsx`, and added `'bottom'` to `SafeAreaView` edges in `src/app/workout/active.tsx`.
+- **Verification:** Added regression test `DEF-07` in `src/__tests__/defects/defectRegressions.test.tsx` simulating an Android 3-button nav bar (`insets.bottom = 48`) and asserting `tabBarStyle` receives `paddingBottom: 48` and `height: 108` — PASS (`44/44` tests in `docs/evidence/test-results.txt`). Queued updated EAS Preview APK for re-verification on the physical Android phone.
